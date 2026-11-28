@@ -9,7 +9,7 @@ People open Cupful many times a day, on a phone, for a few seconds. They check w
 
 **Pantry layout.** Soft surfaces, generous spacing and large radii. Cards sit on the ground with a hairline border and no shadow. Desktop gets a top bar with the wordmark, four plain links and an account menu. Phones get bottom tabs with an icon and a short label. The current route is neutral: `--surface-2` with normal text on desktop, and `--accent-text` on the phone tabs.
 
-Nothing shouts. Strong colors carry meaning. Teal means "left". Rose means "over". Amber means "check this". Data hues: blue protein, ochre carbs, rose fat, teal steps, berry weight, and ember, teal, blue and gold for the four meals.
+Nothing shouts. Strong colors carry meaning. Teal means "left". Rose means "over". Amber means "check this". Data hues: blue protein, ochre carbs, rose fat, teal steps, berry weight, violet calories burned, and ember, teal, blue and gold for the four meals.
 
 **Numbers first.** Figures use Bricolage Grotesque (`.fig`, 800 weight) with tabular figures, so totals do not jitter as they change. The numbers people glance at are large: 28 px for a page title and a 56 px kcal-left figure on the Today jug card.
 
@@ -72,7 +72,7 @@ Two fixes against the first pass of the plan: light `--under` on `--under-soft` 
 
 Macros use `--protein`, `--carbs` and `--fat`, with `--*-text` for labels. Meal types use `--meal-{breakfast,lunch,dinner,snack}` plus `-soft` and `-text`. The Meals group headers use them with a dot and label, and the selected state of the meal-type `.segmented` control uses them.
 
-Charts use `--chart-1..4`: protein, fat, steps, carbs. Intake bars use `--chart-intake` (blue). Bars over budget use `--chart-over` (rose). Weight uses `--chart-weight` (berry). Steps and rolling averages use `--chart-steps` and `--chart-average` (teal). Google's calories burned use `--burned` (violet), a hue no other series uses, so burn never reads as "over".
+Intake bars use `--accent` (ember) and bars over budget use `--over` (rose). Weight uses `--chart-weight` (berry). Steps use `--steps` (teal). Google's calories burned use `--burned` (violet), a hue no other series uses, so burn never reads as "over".
 
 ### Aliases
 
@@ -136,8 +136,8 @@ One logo, the measuring jug, everywhere: an open-top jug outline in ink with a p
 
 Trends draws its own small SVG charts (`IntakeChart`, `BurnedChart`, `WeightChart` and `StepsChart` in `web/src/lib/trends/`) so the line can stay continuous and the motion can be CSS. `ChartCard` frames every chart: title, headline figure, summary, readout and empty state.
 
-- Intake bars use `--chart-intake` (blue). Bars over budget use `--chart-over` (brick). The budget line uses `--chart-budget` as a dashed path, broken on days without a budget; a lone point draws as a tick across its bar.
-- Weight uses `--chart-weight` (berry) for the line and its 14% area fill; the readout still names the 7-day average. Steps use `--chart-steps` (teal). Grid lines use `--chart-grid` and axis text uses `--chart-axis`.
+- Intake bars use `--accent` (ember). Bars over budget use `--over` (rose). The budget line is a solid `--text` path, broken on days without a budget; a lone point draws as a tick across its bar.
+- Weight uses `--chart-weight` (berry) for the line and its 14% area fill; the readout still names the 7-day average. Steps use `--steps` (teal) against a dashed typical-day line, and burn uses `--burned` (violet). Grid lines use `--chart-grid` and axis text uses `--chart-axis`.
 - Color is never alone. A legend names each mark with a shape and a word. Over-budget days also say "over" in the readout.
 - There is no floating tooltip, because it moves under the finger. The day touched, hovered or clicked is written as a sentence in a fixed two-line readout above the chart, for example "Fri 16 Oct: 1797 kcal eaten of 2154 kcal, 357 left." The sentence stays after the finger lifts, so tapping never shifts the layout.
 - The plot is `role="img"` with an `aria-label` summary of range, counts and averages. Keyboard users get the summary only. There is no keyboard day-stepping yet.
@@ -172,9 +172,9 @@ Tokens live in `web/src/lib/styles/tokens.css`.
 | Jug | `--fill`, `--fill-top`, `--glass` |
 | Meaning | `--under`/`--under-soft`, `--over`/`--over-soft`, `--warning`/`--warning-soft`, `--error`/`--error-soft` |
 | Data | `--protein`, `--carbs`, `--fat`, `--steps`, `--weight`, `--burned`, `--breakfast`, `--lunch`, `--dinner`, `--snack`, each with text or soft variants where used |
-| Aliases | `--coral`, `--sage`, `--gold` plus `-soft` and `-text`; `--sand`, `--sand-soft`; `--meal-*`; `--chart-1..4` |
+| Aliases | `--coral` plus `-soft` and `-text`; `--sage-soft`, `--sage-text`, `--gold-soft`, `--gold-text`; `--meal-*` |
 | Sources | `--src-db`/`--src-db-soft` ("Database"), `--src-ai`/`--src-ai-soft` ("AI estimate") |
-| Charts | `--chart-intake`, `--chart-budget`, `--chart-weight`, `--chart-average`, `--chart-steps`, `--chart-over`, `--chart-grid`, `--chart-axis` |
+| Charts | `--chart-weight`, `--chart-grid`, `--chart-axis` |
 | Type | `--font-display`, `--font-sans`, `--font-numeric`; `--text-xs` 13, `--text-sm` 14, `--text-md` 16, `--text-lg` 20, `--text-xl` 28, `--text-2xl` 32, `--text-hero` 44 px; `--leading-tight`, `--leading`; `--weight-regular` 400, `--weight-medium` 500, `--weight-bold` 600 |
 | Space | `--space-1` through `--space-8` (4, 8, 12, 16, 24, 32, 40, 48 px), `--gutter`, `--content-max` (40 rem), `--page-max` (72 rem), `--touch` (44 px) |
 | Shape | `--radius-sm` (10 px), `--radius-md` (12 px controls), `--radius-lg` (20 px cards), `--radius-sheet` (24 px), `--radius-pill`, `--shadow-card` (none), `--shadow-sheet` |

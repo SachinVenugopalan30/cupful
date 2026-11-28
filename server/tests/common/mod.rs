@@ -177,6 +177,15 @@ pub async fn user(app: &Router, state: &AppState, name: &str) -> Client {
     c
 }
 
+/// The id of the user named `name`.
+pub async fn user_id(state: &AppState, name: &str) -> i64 {
+    sqlx::query_scalar("SELECT id FROM users WHERE username = ?")
+        .bind(name)
+        .fetch_one(&state.db)
+        .await
+        .unwrap()
+}
+
 pub fn today(tz: &str) -> jiff::civil::Date {
     jiff::Zoned::now()
         .with_time_zone(jiff::tz::TimeZone::get(tz).unwrap())

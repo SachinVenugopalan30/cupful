@@ -50,7 +50,7 @@ struct StepsValue {
     count_sum: String,
 }
 
-pub(super) fn civil(d: Date) -> Value {
+fn civil(d: Date) -> Value {
     json!({ "date": { "year": d.year(), "month": d.month(), "day": d.day() } })
 }
 
@@ -216,26 +216,29 @@ fn part<T>(r: Result<T>) -> (Option<T>, Option<String>) {
     }
 }
 
-/// Daily steps into the user's days. Returns (days seen, days changed).
-async fn sync_steps(
+/// One value a day for the last `WINDOW_DAYS` civil days of a Google Health data type, read with
+/// `dataPoints:dailyRollUp`, or the recorded reason it failed.
+pub(super) async fn daily_rollup<T: serde::de::DeserializeOwned>(
     s: &AppState,
     user_id: i64,
     token: &str,
     today: Date,
-) -> Result<(usize, usize)> {
+    data_type: &str,
+) -> Result<T> {
     let body = json!({
         "range": {
             "start": civil(today.saturating_sub((WINDOW_DAYS - 1).days())),
             "end": civil(today.saturating_add(1.day())),
         },
         "windowSizeDays": 1,
-        "pageSize": 90,
+        // 14 is the most `total-calories` allows, and exactly one page of 14 daily windows.
+        "pageSize": WINDOW_DAYS,
     });
-    // ponytail: one page; 14 windows never reach the 90-point page size, so nextPageToken is ignored
+    // ponytail: one page; the 14 windows fill exactly one, so nextPageToken is ignored
     let res = s
         .google_http
         .post(format!(
-            "{}/users/me/dataTypes/steps/dataPoints:dailyRollUp",
+            "{}/users/me/dataTypes/{data_type}/dataPoints:dailyRollUp",
             s.config.google_health_url
         ))
         .bearer_auth(token)
@@ -244,9 +247,20 @@ async fn sync_steps(
         .send()
         .await;
     let res = checked(s, user_id, res).await?;
-    let Some(rollups) = read_json::<Rollups>(res).await else {
-        return Err(unreadable(s, user_id).await?);
-    };
+    match read_json::<T>(res).await {
+        Some(v) => Ok(v),
+        None => Err(unreadable(s, user_id).await?),
+    }
+}
+
+/// Daily steps into the user's days. Returns (days seen, days changed).
+async fn sync_steps(
+    s: &AppState,
+    user_id: i64,
+    token: &str,
+    today: Date,
+) -> Result<(usize, usize)> {
+    let rollups: Rollups = daily_rollup(s, user_id, token, today, "steps").await?;
     let (mut seen, mut changed) = (0, 0);
     let now = now_ms();
     for p in rollups.points {

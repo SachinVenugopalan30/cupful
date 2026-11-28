@@ -270,14 +270,6 @@ async fn estimate_rejects_bad_input_before_calling_a_provider() {
 
 // ---- own foods, aliases, portions ----
 
-pub async fn user_id(state: &cupful::AppState, name: &str) -> i64 {
-    sqlx::query_scalar("SELECT id FROM users WHERE username = ?")
-        .bind(name)
-        .fetch_one(&state.db)
-        .await
-        .unwrap()
-}
-
 #[tokio::test]
 async fn own_food_alias_and_portion_drive_matching() {
     let (app, state) = app().await;

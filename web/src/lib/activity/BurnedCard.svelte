@@ -32,12 +32,6 @@
 </section>
 
 <style>
-	.stat {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		min-width: 0;
-	}
 	.figure {
 		display: flex;
 		align-items: baseline;
@@ -54,21 +48,9 @@
 		letter-spacing: -0.02em;
 		font-variant-numeric: tabular-nums;
 	}
-	.muted {
-		color: var(--text-muted);
-	}
 	.unit {
 		color: var(--text-muted);
 		font-size: var(--text-md);
 		font-weight: 600;
-	}
-	.note {
-		margin: 0;
-		font-size: var(--text-sm);
-		color: var(--text-muted);
-	}
-	.note .num {
-		color: var(--text);
-		font-weight: var(--weight-bold);
 	}
 </style>
