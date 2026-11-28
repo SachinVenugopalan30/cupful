@@ -80,7 +80,8 @@ const WEEKLY_AFTER = 31;
 /**
  * The bars for the intake and steps charts. Up to 31 days, one per day. Longer, weeks counted
  * back from the last day (any short week comes first), each the mean over the days that have a
- * value; budget is averaged over the days with meals, like `averages`; gym minutes are summed.
+ * value. Budget is averaged over the days with meals, like `averages`, so a bar compares like with
+ * like; a week with no meals takes its days' budget so the line runs on. Gym minutes are summed.
  */
 export function chartBars(days: TrendDay[]): Bar[] {
 	if (days.length <= WEEKLY_AFTER) return days.map((d) => ({ ...d, end: d.date }));
@@ -93,13 +94,34 @@ export function chartBars(days: TrendDay[]): Bar[] {
 			date: week[0].date,
 			end: week.at(-1)!.date,
 			eaten_kcal: mean(logged.map((d) => d.eaten_kcal!)),
-			budget_kcal: mean(logged.filter((d) => d.budget_kcal !== null).map((d) => d.budget_kcal!)),
+			budget_kcal: mean((logged.length ? logged : week).filter((d) => d.budget_kcal !== null).map((d) => d.budget_kcal!)),
 			weight_kg: null,
 			steps: mean(week.filter((d) => d.steps !== null).map((d) => d.steps!)),
 			gym_minutes: gym.length ? gym.reduce((a, b) => a + b, 0) : null
 		});
 	}
 	return bars;
+}
+
+/**
+ * The budget line as SVG polyline runs, one bar wide each in a 0-100 tall plot: an unknown budget
+ * breaks the line rather than dropping it to zero, and a lone point is drawn as a tick across its
+ * bar (a one-point polyline draws nothing).
+ */
+export function budgetRuns(bars: { budget_kcal: number | null }[], max: number): string[] {
+	const out: string[] = [];
+	let run: [number, number][] = [];
+	const flush = () => {
+		if (run.length === 1) run = [[run[0][0] - 0.38, run[0][1]], [run[0][0] + 0.38, run[0][1]]];
+		if (run.length) out.push(run.map(([x, y]) => `${round(x, 2)},${round(y, 2)}`).join(' '));
+		run = [];
+	};
+	bars.forEach((b, i) => {
+		if (b.budget_kcal === null) flush();
+		else run.push([i + 0.5, 100 - (b.budget_kcal / max) * 100]);
+	});
+	flush();
+	return out;
 }
 
 /** "Thu 26 Nov" for a day; "Jan 5 to Jan 11" for a week, whose values are daily averages. */

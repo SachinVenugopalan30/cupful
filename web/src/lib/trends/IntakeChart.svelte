@@ -9,7 +9,7 @@
 	import type { TrendDay } from '../api';
 	import CountUp from '#lib/motion/CountUp.svelte';
 	import ChartCard from './ChartCard.svelte';
-	import { averageNote, averages, axisLabels, chartBars, intakeReadout, type Bar } from './logic.ts';
+	import { averageNote, averages, axisLabels, budgetRuns, chartBars, intakeReadout, type Bar } from './logic.ts';
 
 	let { days, today }: { days: TrendDay[]; today: string } = $props();
 
@@ -26,19 +26,7 @@
 		)
 	);
 
-	/** The budget line as runs of points; a day with no budget breaks it, never drops it to zero. */
-	const runs = $derived.by(() => {
-		const out: string[] = [];
-		let run: string[] = [];
-		bars.forEach((d, i) => {
-			if (d.budget_kcal === null) {
-				if (run.length) out.push(run.join(' '));
-				run = [];
-			} else run.push(`${i + 0.5},${100 - (d.budget_kcal / max) * 100}`);
-		});
-		if (run.length) out.push(run.join(' '));
-		return out;
-	});
+	const runs = $derived(budgetRuns(bars, max));
 
 	let selected = $state<Bar | null>(null);
 	$effect(() => {

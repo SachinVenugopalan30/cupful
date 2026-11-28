@@ -22,6 +22,7 @@ import {
 	tickDates,
 	weightStats,
 	weightReadout,
+	budgetRuns,
 	chartBars,
 	weekCells
 } from './logic';
@@ -307,5 +308,25 @@ describe('weekCells', () => {
 		expect(weekCells(days).map((c) => c.kind)).toEqual(['none', 'none', 'none', 'unknown', 'in']);
 		days[30] = day(31);
 		expect(weekCells(days).at(-1)).toEqual({ date: '2026-01-26', end: '2026-02-01', kind: 'over' });
+	});
+});
+
+describe('weekly budget and the budget line', () => {
+	it('a week with no meals still carries its days\' budget, so the line does not break', () => {
+		const days = Array.from({ length: 35 }, (_, i) =>
+			d(`2026-01-${String(i + 1).padStart(2, '0')}`, { budget_kcal: 2000 + i, eaten_kcal: i < 28 ? 1800 : null })
+		);
+		const last = chartBars(days).at(-1)!;
+		expect(last.eaten_kcal).toBeNull();
+		expect(last.budget_kcal).toBe(2031); // mean of 2028..2034
+		// A week with meals keeps the meal-day average the readout and colours compare against.
+		days[0] = { ...days[0], eaten_kcal: null };
+		expect(chartBars(days)[0].budget_kcal).toBe(2003.5); // Jan 1-7, meals on Jan 2-7: 2001..2006
+	});
+
+	it('splits the line at unknown budgets and draws a lone point as a tick across its bar', () => {
+		const b = (budget: number | null) => ({ budget_kcal: budget });
+		expect(budgetRuns([b(50), b(100), b(null), b(50)], 100)).toEqual(['0.5,50 1.5,0', '3.12,50 3.88,50']);
+		expect(budgetRuns([b(null)], 100)).toEqual([]);
 	});
 });
