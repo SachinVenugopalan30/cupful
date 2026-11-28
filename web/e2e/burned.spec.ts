@@ -58,8 +58,33 @@ test('Today shows steps and burn pills, and Sync pulls from Google Health', asyn
 	await expect(page.getByTestId('burned-pill')).toContainText('2,261 kcal burned');
 	await expect(page.getByTestId('burned-pill')).toContainText('as of');
 	await page.getByRole('button', { name: 'Sync' }).click();
-	await expect(page.getByRole('status').filter({ hasText: 'Synced.' })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'Synced from Google Health.' })).toBeVisible();
 	expect(syncs).toBe(1);
+});
+
+test('a sync that finds access revoked swaps Sync for Reconnect', async ({ page }) => {
+	let revoked = false;
+	await page.route(/\/api\/google$/, (route) =>
+		route.fulfill({
+			json: {
+				configured: true,
+				connected: true,
+				needs_reconnect: revoked,
+				last_sync_at: null,
+				last_error: null,
+				gym_types: [],
+				exercise_types: []
+			}
+		})
+	);
+	await page.route('**/api/google/sync', (route) => {
+		revoked = true; // the server stores the reconnect need before it answers
+		return route.fulfill({ status: 409, json: { error: 'Google access ended; reconnect Google Health', code: 'reconnect' } });
+	});
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Sync' }).click();
+	await expect(page.getByRole('link', { name: 'Reconnect Google Health' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Sync' })).toHaveCount(0);
 });
 
 test('without Google Health a day with no burn shows neither burn nor Sync', async ({ page }) => {

@@ -16,6 +16,7 @@ import {
 	lastWeight,
 	sparklinePoints,
 	dayAverage,
+	syncMessage,
 	stepsVsTypical,
 	toggle,
 	weekWindow,
@@ -190,11 +191,16 @@ export class ActivityDay {
 		this.error = this.status = this.syncNote = '';
 		try {
 			const r = await google.sync();
-			this.status = r.changed > 0 || r.burned > 0 ? 'Synced from Google Health.' : 'Already up to date.';
+			this.status = syncMessage(r);
 			this.syncNote = this.status;
 			this.#opts().onChanged();
 		} catch (e) {
 			this.error = errorMessage(e);
+			// A revoked connection is stored server side; re-read it so the card stops offering Sync.
+			google.status().then(
+				(s) => (this.googleStatus = s),
+				() => {}
+			);
 		} finally {
 			this.syncing = false;
 		}

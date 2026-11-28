@@ -163,6 +163,12 @@ export function formatClock(iso: string, tz: string): string {
 		.replace(/\s/g, ' ');
 }
 
+/** The line after a Google Health sync. A failed part is named first, so success is never overstated. */
+export function syncMessage(r: { changed: number; burned: number; workouts_error?: string; burn_error?: string }): string {
+	if (r.burn_error || r.workouts_error) return 'Synced, with gaps. See Settings.';
+	return r.changed > 0 || r.burned > 0 ? 'Synced from Google Health.' : 'Already up to date.';
+}
+
 /** "as of 2:05 pm" for today's burn, a running total until midnight; a past day is final. */
 export function burnedAsOf(
 	d: Pick<Day, 'date' | 'burned_kcal' | 'burned_synced_at'>,

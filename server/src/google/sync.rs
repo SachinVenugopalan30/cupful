@@ -168,9 +168,17 @@ pub async fn sync_user(s: &AppState, user_id: i64) -> Result<Synced> {
     let steps = sync_steps(s, user_id, &token, today).await;
     let burned = super::burn::sync(s, user_id, &token, today).await;
     let workouts = super::workouts::sync(s, user_id, &token, today).await;
+    // A reconnect need wins over any other failure, so the client shows the reconnect control.
+    if let Some(m) = [reconnect(&steps), reconnect(&burned), reconnect(&workouts)]
+        .into_iter()
+        .flatten()
+        .next()
+    {
+        return Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m));
+    }
     let (days, changed) = steps?;
-    let (burned, burn_error) = part(burned)?;
-    let (workouts, workouts_error) = part(workouts)?;
+    let (burned, burn_error) = part(burned);
+    let (workouts, workouts_error) = part(workouts);
     let out = Synced {
         days,
         changed,
@@ -192,14 +200,19 @@ pub async fn sync_user(s: &AppState, user_id: i64) -> Result<Synced> {
     Ok(out)
 }
 
-/// An optional part's result: its value, or its error as a message. A reconnect need is returned.
-fn part<T>(r: Result<T>) -> Result<(Option<T>, Option<String>)> {
+/// The message of a part's reconnect need, if that is how it failed.
+fn reconnect<T>(r: &Result<T>) -> Option<String> {
     match r {
-        Ok(v) => Ok((Some(v), None)),
-        Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m)) => {
-            Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m))
-        }
-        Err(e) => Ok((None, Some(e.message()))),
+        Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m)) => Some(m.clone()),
+        _ => None,
+    }
+}
+
+/// An optional part's result: its value, or its error as a message.
+fn part<T>(r: Result<T>) -> (Option<T>, Option<String>) {
+    match r {
+        Ok(v) => (Some(v), None),
+        Err(e) => (None, Some(e.message())),
     }
 }
 

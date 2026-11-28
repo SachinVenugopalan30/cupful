@@ -32,6 +32,19 @@ struct DayRow {
 }
 
 impl DayRow {
+    /// A date with nothing logged.
+    fn empty(date: String) -> Self {
+        DayRow {
+            date,
+            steps: None,
+            steps_source: None,
+            gym_minutes: None,
+            gym_source: None,
+            trained: None,
+            weight_kg: None,
+        }
+    }
+
     fn trained(&self) -> Vec<String> {
         self.trained
             .as_deref()
@@ -136,17 +149,7 @@ pub async fn day(
     let burn = burns_between(&s.db, user.id, &date, &date)
         .await?
         .remove(&date);
-    let mut out = row
-        .unwrap_or(DayRow {
-            date,
-            steps: None,
-            steps_source: None,
-            gym_minutes: None,
-            gym_source: None,
-            trained: None,
-            weight_kg: None,
-        })
-        .to_json();
+    let mut out = row.unwrap_or(DayRow::empty(date)).to_json();
     out["burned_kcal"] = json!(burn.as_ref().map(|b| b.kcal.round() as i64));
     out["burned_synced_at"] = json!(
         burn.map(|b| crate::time::rfc3339(b.synced_at))
@@ -179,9 +182,15 @@ pub async fn days(
     check_span(from, to)?;
     let (f, t) = (from.to_string(), to.to_string());
     let rows = days_between(&s.db, user.id, &f, &t).await?;
-    // ponytail: burn only rides on days that have a row; a burn-only day is left out of the range
-    // read (Google steps nearly always come with it). Union the dates if that ever shows.
     let burns = burns_between(&s.db, user.id, &f, &t).await?;
+    // A day with a burn but no logged row is still listed, as an empty day carrying its burn.
+    let mut rows = rows;
+    for date in burns.keys() {
+        if !rows.iter().any(|r| &r.date == date) {
+            rows.push(DayRow::empty(date.clone()));
+        }
+    }
+    rows.sort_by(|a, b| a.date.cmp(&b.date));
     let days: Vec<Value> = rows
         .iter()
         .map(|r| {

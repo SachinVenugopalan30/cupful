@@ -4,6 +4,7 @@ import type { Day, Workout } from '../api';
 import {
 	addedToBudget,
 	burnedAsOf,
+	syncMessage,
 	weekBars,
 	formatClock,
 	formatDuration,
@@ -253,5 +254,17 @@ describe('burnedAsOf', () => {
 		expect(burnedAsOf({ ...day, date: '2026-10-30' }, '2026-10-30', 'UTC').toLowerCase()).toBe('as of 2:05 pm');
 		expect(burnedAsOf({ ...day, date: '2026-10-29' }, '2026-10-30', 'UTC')).toBe('');
 		expect(burnedAsOf({ date: '2026-10-30', burned_kcal: null, burned_synced_at: null }, '2026-10-30', 'UTC')).toBe('');
+	});
+});
+
+describe('syncMessage', () => {
+	const r = { days: 14, changed: 0, workouts: 0, burned: 0 };
+	it('says a part failed before claiming success', () => {
+		expect(syncMessage({ ...r, burn_error: 'Google Health answered 500' })).toBe('Synced, with gaps. See Settings.');
+		expect(syncMessage({ ...r, changed: 3, workouts_error: 'x' })).toBe('Synced, with gaps. See Settings.');
+	});
+	it('tells new data from none', () => {
+		expect(syncMessage({ ...r, burned: 2 })).toBe('Synced from Google Health.');
+		expect(syncMessage(r)).toBe('Already up to date.');
 	});
 });

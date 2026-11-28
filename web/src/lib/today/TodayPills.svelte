@@ -10,7 +10,7 @@
 -->
 <script lang="ts">
 	import { errorMessage, getDay, google, type Day, type GoogleStatus } from '#lib/api.ts';
-	import { burnedAsOf } from '#lib/activity/logic.ts';
+	import { burnedAsOf, syncMessage } from '#lib/activity/logic.ts';
 	import { formatKcal } from '#lib/format.ts';
 	import { timeZone, today } from '#lib/session.svelte.ts';
 	import { dataVersion } from '../offline/state.svelte.ts';
@@ -53,17 +53,23 @@
 		note = '';
 		try {
 			const r = await google.sync();
-			note = r.burn_error || r.workouts_error ? 'Synced, with gaps. See Settings.' : 'Synced.';
+			note = syncMessage(r);
 			onSynced();
 		} catch (e) {
 			note = errorMessage(e);
+			// A revoked connection is stored server side; re-read it so Reconnect replaces Sync.
+			google.status().then(
+				(s) => (status = s),
+				() => {}
+			);
 		} finally {
 			syncing = false;
 		}
 	}
 </script>
 
-{#if d}
+<!-- Only the selected day's read: while another day loads, the previous day's numbers stay hidden. -->
+{#if d && d.date === date}
 	<div class="pills" role="group" aria-label="Today's activity">
 		<a class="pill" href="/activity" data-testid="steps-pill">
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path class="steps" d="M3 20h5v-5h5v-5h5V5h3" /></svg>
