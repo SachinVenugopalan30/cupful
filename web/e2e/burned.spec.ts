@@ -17,6 +17,9 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => server.stop());
 test.beforeEach(async ({ page }) => login(page, demo));
+// The burn route fetches the real day read; a read still in flight when the page closes must not
+// fail the test.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
 const DAY_READ = /\/api\/days\/\d{4}-\d{2}-\d{2}$/;
 
