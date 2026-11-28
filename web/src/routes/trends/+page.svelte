@@ -7,6 +7,7 @@
 	import Consistency from '#lib/trends/Consistency.svelte';
 	import FrequentMeals from '#lib/trends/FrequentMeals.svelte';
 	import IntakeChart from '#lib/trends/IntakeChart.svelte';
+	import BurnedChart from '#lib/trends/BurnedChart.svelte';
 	import MacroBalance from '#lib/trends/MacroBalance.svelte';
 	import MealMix from '#lib/trends/MealMix.svelte';
 	import StepsChart from '#lib/trends/StepsChart.svelte';
@@ -80,8 +81,10 @@
 		</div>
 	{:else}
 		{@const d = shown.data}
-		<div class="grid" class:solo={!d.top_meals} aria-busy={shown.range !== range}>
+		{@const burn = d.days.some((x) => x.burned_kcal != null)}
+		<div class="grid" class:solo={!d.top_meals} class:burn aria-busy={shown.range !== range}>
 			<div class="intake"><IntakeChart days={d.days} today={today()} /></div>
+			{#if burn}<div class="burned"><BurnedChart days={d.days} today={today()} /></div>{/if}
 			<div class="consistency"><Consistency days={d.days} /></div>
 			<div class="weight"><WeightChart days={d.days} today={today()} {unit} {goalKg} /></div>
 			<div class="steps"><StepsChart days={d.days} today={today()} {typicalSteps} /></div>
@@ -113,7 +116,7 @@
 		flex: 0 0 auto;
 		min-width: 15rem;
 	}
-	/* Phone: one column in the order intake, consistency, weight, steps, meal mix, macros, eaten most. */
+	/* Phone: one column in the order intake, burned (with Google), consistency, weight, steps, meal mix, macros, eaten most. */
 	.grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -147,6 +150,17 @@
 		}
 		.grid.solo .mix {
 			grid-column: 1 / -1;
+		}
+		/* With Google's burn: the two kcal charts side by side, then steps beside weight. */
+		.grid.burn {
+			grid-template-areas:
+				'intake burned'
+				'steps weight'
+				'consistency macros'
+				'mix frequent';
+		}
+		.burned {
+			grid-area: burned;
 		}
 		.intake {
 			grid-area: intake;

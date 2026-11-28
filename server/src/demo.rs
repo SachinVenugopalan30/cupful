@@ -227,6 +227,20 @@ async fn seed_rows(
         )
         .execute(&mut *tx)
         .await?;
+        // Google's total calories, as if synced: resting burn plus steps and gym, no extra draws
+        // so the rest of the seeded data stays the same.
+        if let Some(steps) = steps {
+            let kcal = 1750.0 + steps as f64 * 0.045 + gym.unwrap_or(0) as f64 * 6.0;
+            sqlx::query!(
+                "INSERT INTO google_burn (user_id, date, kcal, synced_at) VALUES (?, ?, ?, ?)",
+                user,
+                d,
+                kcal,
+                at
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
     }
     tx.commit().await?;
     Ok(password)

@@ -3,6 +3,7 @@
 //! rest. Never logs tokens, codes or response bodies. Every route answers 404 unless
 //! `CUPFUL_GOOGLE_CLIENT_ID` and `CUPFUL_GOOGLE_CLIENT_SECRET` are set.
 
+mod burn;
 mod oauth;
 mod sync;
 mod workouts;

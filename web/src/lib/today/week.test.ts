@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import type { TrendDay } from '../api';
-import { stepsTile, weekBars, weekRange } from './week.ts';
+import { weekBars, weekRange } from './week.ts';
 
 const day = (date: string, eaten: number | null, budget: number | null = 2000): TrendDay => ({
 	date,
@@ -61,17 +61,5 @@ describe('weekBars', () => {
 	it('judges an old day against its own budget when it has one', () => {
 		const bars = weekBars([day('2026-11-06', 1900, 1800)], '2026-11-12', 0, 2000);
 		expect(bars[0].over).toBe(true);
-	});
-});
-
-describe('stepsTile', () => {
-	it('gives the fraction of typical and the words', () => {
-		expect(stepsTile(6240, 8000)).toEqual({ value: 0.78, label: 'of 8,000 typical' });
-	});
-	it('caps the meter at full but keeps the words', () => {
-		expect(stepsTile(12000, 8000).value).toBe(1);
-	});
-	it('has no meter without a typical figure', () => {
-		expect(stepsTile(5000, 0)).toEqual({ value: 0, label: 'steps' });
 	});
 });

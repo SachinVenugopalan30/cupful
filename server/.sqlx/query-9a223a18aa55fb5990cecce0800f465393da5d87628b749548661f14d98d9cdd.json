@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT date, kcal, synced_at FROM google_burn WHERE user_id = ? AND date BETWEEN ? AND ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "date",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "google_burn",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "name": "kcal",
+        "ordinal": 1,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "google_burn",
+            "name": "kcal"
+          }
+        }
+      },
+      {
+        "name": "synced_at",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "google_burn",
+            "name": "synced_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9a223a18aa55fb5990cecce0800f465393da5d87628b749548661f14d98d9cdd"
+}

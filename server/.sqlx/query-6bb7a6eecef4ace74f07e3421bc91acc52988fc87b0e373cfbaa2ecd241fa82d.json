@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO google_burn (user_id, date, kcal, synced_at) VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "6bb7a6eecef4ace74f07e3421bc91acc52988fc87b0e373cfbaa2ecd241fa82d"
+}

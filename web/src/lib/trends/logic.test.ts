@@ -23,6 +23,9 @@ import {
 	weightStats,
 	weightReadout,
 	budgetRuns,
+	burnedNote,
+	burnedReadout,
+	burnedStats,
 	chartBars,
 	weekCells
 } from './logic';
@@ -34,6 +37,7 @@ const d = (date: string, o: Partial<TrendDay> = {}): TrendDay => ({
 	weight_kg: null,
 	steps: null,
 	gym_minutes: null,
+	burned_kcal: null,
 	...o
 });
 
@@ -328,5 +332,42 @@ describe('weekly budget and the budget line', () => {
 		const b = (budget: number | null) => ({ budget_kcal: budget });
 		expect(budgetRuns([b(50), b(100), b(null), b(50)], 100)).toEqual(['0.5,50 1.5,0', '3.12,50 3.88,50']);
 		expect(budgetRuns([b(null)], 100)).toEqual([]);
+	});
+});
+
+describe('burned', () => {
+	it('weekly bars average the days Google reported', () => {
+		const days = Array.from({ length: 35 }, (_, i) =>
+			d(`2026-01-${String(i + 1).padStart(2, '0')}`, { burned_kcal: i >= 28 ? 2000 + (i % 2) * 400 : null })
+		);
+		const bars = chartBars(days);
+		expect(bars.at(-1)!.burned_kcal).toBeCloseTo((2000 * 4 + 2400 * 3) / 7);
+		expect(bars[0].burned_kcal).toBeNull();
+		expect(chartBars(days.slice(0, 3))[0].burned_kcal).toBeNull();
+	});
+
+	it('averages burn and compares it with intake only on days with both', () => {
+		const days = [
+			d('2026-01-01', { burned_kcal: 2400, eaten_kcal: 1800 }),
+			d('2026-01-02', { burned_kcal: 2200 }),
+			d('2026-01-03', { eaten_kcal: 3000 }),
+			d('2026-01-04', { burned_kcal: 2000, eaten_kcal: 2200 })
+		];
+		expect(burnedStats(days)).toEqual({ count: 3, avg: 2200, diff: 200 });
+		expect(burnedStats([d('2026-01-01')])).toEqual({ count: 0, avg: null, diff: null });
+	});
+
+	it('says how burn compares with what was eaten', () => {
+		expect(burnedNote(590.4)).toBe('on average 590 kcal more than you ate');
+		expect(burnedNote(-1200)).toBe('on average 1,200 kcal less than you ate');
+		expect(burnedNote(0.3)).toBe('on average about what you ate');
+		expect(burnedNote(null)).toBe('');
+	});
+
+	it('reads a bar out with what was eaten', () => {
+		const week = { ...d('2026-01-05', { burned_kcal: 2310, eaten_kcal: 1720 }), end: '2026-01-11' };
+		expect(burnedReadout(week, '2026-03-01')).toBe('Jan 5 to Jan 11: 2310 kcal a day burned, 1720 eaten.');
+		expect(burnedReadout({ ...week, eaten_kcal: null }, '2026-03-01')).toBe('Jan 5 to Jan 11: 2310 kcal a day burned.');
+		expect(burnedReadout({ ...week, burned_kcal: null }, '2026-03-01')).toBe('Jan 5 to Jan 11: not synced.');
 	});
 });

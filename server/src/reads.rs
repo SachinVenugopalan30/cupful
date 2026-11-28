@@ -65,6 +65,31 @@ async fn days_between(db: &SqlitePool, user_id: i64, from: &str, to: &str) -> Re
     .await?)
 }
 
+struct Burn {
+    date: String,
+    kcal: f64,
+    synced_at: i64,
+}
+
+/// Google's total calories by date (`google_burn`), for the day and trends reads.
+async fn burns_between(
+    db: &SqlitePool,
+    user_id: i64,
+    from: &str,
+    to: &str,
+) -> Result<HashMap<String, Burn>> {
+    let rows = sqlx::query_as!(
+        Burn,
+        "SELECT date, kcal, synced_at FROM google_burn WHERE user_id = ? AND date BETWEEN ? AND ?",
+        user_id,
+        from,
+        to
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(|b| (b.date.clone(), b)).collect())
+}
+
 /// Per-day totals from the meals that count toward Trends. A day with a meal but no items is a
 /// logged day with zero calories, not a gap.
 struct MealDay {
@@ -108,8 +133,11 @@ pub async fn day(
 ) -> Result<Json<Value>> {
     let date = parse_date(&date)?.to_string();
     let row = days_between(&s.db, user.id, &date, &date).await?.pop();
-    Ok(Json(
-        row.unwrap_or(DayRow {
+    let burn = burns_between(&s.db, user.id, &date, &date)
+        .await?
+        .remove(&date);
+    let mut out = row
+        .unwrap_or(DayRow {
             date,
             steps: None,
             steps_source: None,
@@ -118,8 +146,13 @@ pub async fn day(
             trained: None,
             weight_kg: None,
         })
-        .to_json(),
-    ))
+        .to_json();
+    out["burned_kcal"] = json!(burn.as_ref().map(|b| b.kcal.round() as i64));
+    out["burned_synced_at"] = json!(
+        burn.map(|b| crate::time::rfc3339(b.synced_at))
+            .transpose()?
+    );
+    Ok(Json(out))
 }
 
 #[derive(Deserialize)]
@@ -144,10 +177,20 @@ pub async fn days(
 ) -> Result<Json<Value>> {
     let (from, to) = (parse_date(&r.from)?, parse_date(&r.to)?);
     check_span(from, to)?;
-    let rows = days_between(&s.db, user.id, &from.to_string(), &to.to_string()).await?;
-    Ok(Json(
-        json!({ "days": rows.iter().map(DayRow::to_json).collect::<Vec<_>>() }),
-    ))
+    let (f, t) = (from.to_string(), to.to_string());
+    let rows = days_between(&s.db, user.id, &f, &t).await?;
+    // ponytail: burn only rides on days that have a row; a burn-only day is left out of the range
+    // read (Google steps nearly always come with it). Union the dates if that ever shows.
+    let burns = burns_between(&s.db, user.id, &f, &t).await?;
+    let days: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            let mut v = r.to_json();
+            v["burned_kcal"] = json!(burns.get(&r.date).map(|b| b.kcal.round() as i64));
+            v
+        })
+        .collect();
+    Ok(Json(json!({ "days": days })))
 }
 
 #[derive(Deserialize)]
@@ -197,6 +240,7 @@ pub async fn trends(
     let versions = crate::profile::versions(&s.db, user.id).await?;
     let rows = days_between(&s.db, user.id, &f, &t).await?;
     let by_date: HashMap<&str, &DayRow> = rows.iter().map(|r| (r.date.as_str(), r)).collect();
+    let burns = burns_between(&s.db, user.id, &f, &t).await?;
     let meal_days = sqlx::query_as!(
         MealDay,
         r#"SELECT m.date AS "date!",
@@ -280,6 +324,7 @@ pub async fn trends(
                 "weight_kg": row.and_then(|r| r.weight_kg),
                 "steps": row.and_then(|r| r.steps),
                 "gym_minutes": row.and_then(|r| r.gym_minutes),
+                "burned_kcal": burns.get(&key).map(|b| b.kcal.round() as i64),
             })
         })
         .collect();

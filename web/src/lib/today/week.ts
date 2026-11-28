@@ -67,12 +67,3 @@ export function weekBars(
 /** "Fri 1,830 kcal" for the bar's accessible name and tooltip. */
 export const barText = (b: WeekBar) =>
 	`${b.today ? 'Today' : b.label} ${b.kcal === null ? 'nothing logged' : `${formatKcal(b.kcal)} kcal`}`;
-
-/** The steps tile: a meter against typical steps (there is no step goal) and its caption. */
-export function stepsTile(steps: number, typical: number): { value: number; label: string } {
-	if (!(typical > 0)) return { value: 0, label: 'steps' };
-	return {
-		value: Math.min(steps / typical, 1),
-		label: `of ${typical.toLocaleString('en-US')} typical`
-	};
-}

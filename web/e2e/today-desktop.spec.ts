@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Wide Today: the jug column holds activity tiles and the "This week" bars; phones get no week card.
-// "Sync steps" lives on /activity only. Own server with a demo user's 14 days of data.
+// Wide Today: the jug column holds the gym tile and the "This week" bars; phones get no week card.
+// Steps sit in the pill row on every width; without Google Health there is no Sync pill. Own server with a demo user's 14 days of data.
 import { expect, test } from '@playwright/test';
 import { login, randomPort, seedDay, seedDemoUser, startCupful, type CupfulServer } from './helpers/server';
 
@@ -14,20 +14,19 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => server.stop());
 
-test('wide Today shows the week card and activity tiles, phones do not show the week', async ({
+test('wide Today shows the week card and the steps pill, phones do not show the week', async ({
 	page
 }) => {
 	const demo = seedDemoUser(server, 14);
 	await login(page, demo);
-	// The demo data is random per weekday and can leave today with no steps or gym, which hides the
-	// tiles. Only then give today steps: a demo row is stamped at noon UTC, so before noon a patch
+	// The demo data is random per weekday and can leave today with no steps. Only then give today
+	// steps: a demo row is stamped at noon UTC, so before noon a patch
 	// would lose to it as stale. The demo user is on UTC.
 	const date = new Date().toISOString().slice(0, 10);
 	const today = (await (await page.request.get(`/api/days/${date}`)).json()) as {
 		steps: number | null;
-		gym_minutes: number | null;
 	};
-	if (today.steps === null && today.gym_minutes === null) {
+	if (today.steps === null) {
 		await seedDay(page, date, { steps: 6000 });
 		await page.reload();
 	}
@@ -41,10 +40,10 @@ test('wide Today shows the week card and activity tiles, phones do not show the 
 	await expect(week).toBeVisible();
 	await expect(week.locator('ol.bars > li.bar')).toHaveCount(7);
 	await expect(week.locator('li.bar.today')).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Sync steps' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Sync' })).toHaveCount(0);
 
-	const tiles = page.getByRole('region', { name: 'Activity' });
-	await expect(tiles.getByRole('link')).toHaveCount(2);
-	await tiles.getByRole('link').first().click();
+	const steps = page.getByTestId('steps-pill');
+	await expect(steps).toContainText(/[\d,]+ steps/);
+	await steps.click();
 	await expect(page).toHaveURL(/\/activity$/);
 });

@@ -64,8 +64,8 @@ export function stepsVsTypical(steps: number | null, typical: number | null): nu
 }
 
 /** Mean of the logged steps on `dates` (a day with none is unknown, not zero). */
-export function stepsAverage(days: Day[], dates: string[]): number | null {
-	const seen = days.filter((d) => dates.includes(d.date) && d.steps !== null).map((d) => d.steps!);
+export function dayAverage(days: Day[], dates: string[], key: 'steps' | 'burned_kcal' = 'steps'): number | null {
+	const seen = days.filter((d) => dates.includes(d.date) && d[key] != null).map((d) => d[key]!);
 	return seen.length ? seen.reduce((a, b) => a + b, 0) / seen.length : null;
 }
 
@@ -161,6 +161,15 @@ export function formatClock(iso: string, tz: string): string {
 	return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true })
 		.format(new Date(iso))
 		.replace(/\s/g, ' ');
+}
+
+/** "as of 2:05 pm" for today's burn, a running total until midnight; a past day is final. */
+export function burnedAsOf(
+	d: Pick<Day, 'date' | 'burned_kcal' | 'burned_synced_at'>,
+	today: string,
+	tz: string
+): string {
+	return d.date === today && d.burned_kcal != null && d.burned_synced_at ? `as of ${formatClock(d.burned_synced_at, tz)}` : '';
 }
 
 export type WorkoutKind = 'run' | 'walk' | 'bike' | 'swim' | 'strength' | 'other';

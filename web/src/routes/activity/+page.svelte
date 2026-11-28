@@ -4,6 +4,7 @@
 	import ActivityBudget from '#lib/activity/ActivityBudget.svelte';
 	import { ActivityDay } from '#lib/activity/day.svelte.ts';
 	import ActivityWeek from '#lib/activity/ActivityWeek.svelte';
+	import BurnedCard from '#lib/activity/BurnedCard.svelte';
 	import GymCard from '#lib/activity/GymCard.svelte';
 	import { weekEndFor } from '#lib/activity/logic.ts';
 	import StepsCard from '#lib/activity/StepsCard.svelte';
@@ -46,11 +47,12 @@
 			</div>
 		{/if}
 
-		<div class="grid">
+		<div class="grid" class:burn={ctl.data && ctl.showBurn}>
 		<div class="budget"><ActivityBudget date={day.date} {refreshKey} /></div>
 		{#if ctl.data}
 			<div class="steps"><StepsCard {ctl} quiet /></div>
 			<div class="gym"><GymCard {ctl} /></div>
+			{#if ctl.showBurn}<div class="burned"><BurnedCard {ctl} /></div>{/if}
 		{:else if !ctl.loadError}
 			<div class="steps skeleton skel" aria-hidden="true"></div>
 			<div class="gym skeleton skel" aria-hidden="true"></div>
@@ -100,6 +102,7 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.budget,
+		.burned,
 		.week,
 		.workouts,
 		.weigh {
@@ -133,6 +136,16 @@
 		}
 		.workouts {
 			grid-area: workouts;
+		}
+		/* With Google's burn: four across, then the week beside weigh-in and workouts. */
+		.grid.burn {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			grid-template-areas:
+				'budget steps burned gym'
+				'week week weigh workouts';
+		}
+		.burned {
+			grid-area: burned;
 		}
 	}
 </style>

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO google_burn (user_id, date, kcal, synced_at) VALUES (?, ?, ?, ?)\n             ON CONFLICT (user_id, date) DO UPDATE SET kcal = excluded.kcal, synced_at = excluded.synced_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "b993978b8f56a149a7667070a5ecbbe91b1b3750af5283f3f31137cbe566fb50"
+}

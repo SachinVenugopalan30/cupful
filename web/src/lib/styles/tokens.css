@@ -62,6 +62,7 @@
 	--fat: light-dark(#be3a5a, #fb93ad);
 	--steps: var(--under);
 	--weight: light-dark(#8e4f6b, #d8a6c8);
+	--burned: light-dark(#6447c4, #b49cff); /* Google's calories burned; a hue no other series uses */
 	--breakfast: light-dark(#c2410c, #d9824f);
 	--lunch: var(--under);
 	--dinner: light-dark(#2b63c4, #7fb0ff);

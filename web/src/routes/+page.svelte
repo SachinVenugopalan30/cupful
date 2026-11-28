@@ -5,6 +5,7 @@
 	import Composer from '#lib/today/Composer.svelte';
 	import UsualMeal from '#lib/today/UsualMeal.svelte';
 	import TodayActivity from '#lib/today/TodayActivity.svelte';
+	import TodayPills from '#lib/today/TodayPills.svelte';
 	import TodayWeek from '#lib/today/TodayWeek.svelte';
 	import MealList from '#lib/today/MealList.svelte';
 	import BarcodeEntry from '#lib/products/BarcodeEntry.svelte';
@@ -26,6 +27,7 @@
 		<h1>Today</h1>
 		<DayNav />
 	</header>
+	<div class="pills-row"><TodayPills date={day.date} {refreshKey} onSynced={changed} /></div>
 	<!-- Phones stack the two columns: jug and activity, then logging and meals. -->
 	<div class="col">
 		<BudgetCard date={day.date} {refreshKey} bind:budget bind:eaten />
@@ -64,6 +66,9 @@
 		align-content: start;
 		min-width: 0;
 	}
+	.pills-row:empty {
+		display: none;
+	}
 	.log {
 		display: flex;
 		flex-direction: column;
@@ -76,7 +81,8 @@
 			column-gap: var(--space-5);
 			align-items: start;
 		}
-		.page-head {
+		.page-head,
+		.pills-row {
 			grid-column: 1 / -1;
 		}
 	}
