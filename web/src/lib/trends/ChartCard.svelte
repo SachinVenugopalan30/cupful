@@ -85,6 +85,7 @@
 	}
 	.plot {
 		height: 11.5rem;
+		flex-grow: 1; /* fills the card when it is stretched to its row */
 		touch-action: pan-y;
 	}
 	.legend {

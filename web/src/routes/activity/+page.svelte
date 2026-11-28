@@ -85,10 +85,15 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
-		align-items: start;
 	}
+	/* Cards fill their grid cell, so cards sharing a row end level. */
 	.grid > * {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+	}
+	.grid > * > :global(.card) {
+		flex: 1;
 	}
 	@media (min-width: 30rem) {
 		.grid {

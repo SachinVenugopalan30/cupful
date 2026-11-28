@@ -80,7 +80,7 @@
 		</div>
 	{:else}
 		{@const d = shown.data}
-		<div class="grid" aria-busy={shown.range !== range}>
+		<div class="grid" class:solo={!d.top_meals} aria-busy={shown.range !== range}>
 			<div class="intake"><IntakeChart days={d.days} today={today()} /></div>
 			<div class="consistency"><Consistency days={d.days} /></div>
 			<div class="weight"><WeightChart days={d.days} today={today()} {unit} {goalKg} /></div>
@@ -118,26 +118,35 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
-		align-items: start;
 	}
+	/* Cards fill their grid cell, so cards sharing a row end level. */
 	.grid > * {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+	}
+	.grid > * > :global(.card) {
+		flex: 1;
 	}
 	.footnote {
 		margin: 0;
 		font-size: var(--text-xs);
 		color: var(--text-muted);
 	}
-	/* Desktop: wide charts span two of three columns, each with a narrow card beside it. */
+	/* Desktop: two equal columns. The bar charts pair up, weight sits beside consistency and
+	   macros stacked, and meal mix pairs with eaten most (or spans both when there is none). */
 	@media (min-width: 60rem) {
 		.grid {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			grid-template-areas:
-				'intake intake consistency'
-				'weight weight mix'
-				'steps steps macros'
-				'frequent frequent frequent';
+				'intake steps'
+				'weight consistency'
+				'weight macros'
+				'mix frequent';
 			gap: var(--space-5);
+		}
+		.grid.solo .mix {
+			grid-column: 1 / -1;
 		}
 		.intake {
 			grid-area: intake;

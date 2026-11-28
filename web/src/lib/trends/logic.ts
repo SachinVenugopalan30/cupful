@@ -71,14 +71,52 @@ export function averages(days: TrendDay[]) {
 
 const kcal = (n: number) => `${round(n)} kcal`;
 
-/** What a tapped day says about intake: eaten, budget and the difference, in words. */
-export function intakeReadout(d: TrendDay, today: string): string {
-	const day = dayLabel(d.date, today);
+/** A chart bar: one day, or a week of daily averages from `date` to `end`. */
+export type Bar = TrendDay & { end: string };
+
+/** Ranges longer than a month draw a bar a week, so 90 and 365 days stay readable on a phone. */
+const WEEKLY_AFTER = 31;
+
+/**
+ * The bars for the intake and steps charts. Up to 31 days, one per day. Longer, weeks counted
+ * back from the last day (any short week comes first), each the mean over the days that have a
+ * value; budget is averaged over the days with meals, like `averages`; gym minutes are summed.
+ */
+export function chartBars(days: TrendDay[]): Bar[] {
+	if (days.length <= WEEKLY_AFTER) return days.map((d) => ({ ...d, end: d.date }));
+	const bars: Bar[] = [];
+	for (let end = days.length; end > 0; end -= 7) {
+		const week = days.slice(Math.max(0, end - 7), end);
+		const logged = week.filter((d) => d.eaten_kcal !== null);
+		const gym = week.filter((d) => d.gym_minutes !== null).map((d) => d.gym_minutes!);
+		bars.unshift({
+			date: week[0].date,
+			end: week.at(-1)!.date,
+			eaten_kcal: mean(logged.map((d) => d.eaten_kcal!)),
+			budget_kcal: mean(logged.filter((d) => d.budget_kcal !== null).map((d) => d.budget_kcal!)),
+			weight_kg: null,
+			steps: mean(week.filter((d) => d.steps !== null).map((d) => d.steps!)),
+			gym_minutes: gym.length ? gym.reduce((a, b) => a + b, 0) : null
+		});
+	}
+	return bars;
+}
+
+/** "Thu 26 Nov" for a day; "Jan 5 to Jan 11" for a week, whose values are daily averages. */
+function barLabel(d: TrendDay & { end?: string }, today: string): { day: string; each: string } {
+	return d.end && d.end !== d.date
+		? { day: `${shortDate(d.date)} to ${shortDate(d.end)}`, each: ' a day' }
+		: { day: dayLabel(d.date, today), each: '' };
+}
+
+/** What a tapped bar says about intake: eaten, budget and the difference, in words. */
+export function intakeReadout(d: TrendDay & { end?: string }, today: string): string {
+	const { day, each } = barLabel(d, today);
 	if (d.eaten_kcal === null) return `${day}: no meals logged.`;
-	if (d.budget_kcal === null) return `${day}: ${kcal(d.eaten_kcal)} eaten.`;
+	if (d.budget_kcal === null) return `${day}: ${kcal(d.eaten_kcal)}${each} eaten.`;
 	const diff = round(d.budget_kcal - d.eaten_kcal);
 	const rest = diff >= 0 ? `${diff} left` : `${-diff} over`;
-	return `${day}: ${kcal(d.eaten_kcal)} eaten of ${kcal(d.budget_kcal)}, ${rest}.`;
+	return `${day}: ${kcal(d.eaten_kcal)}${each} eaten of ${kcal(d.budget_kcal)}, ${rest}.`;
 }
 
 export function weightReadout(d: TrendDay, avg: number | null, today: string, unit: WeightUnit): string {
@@ -89,10 +127,10 @@ export function weightReadout(d: TrendDay, avg: number | null, today: string, un
 	return parts.length ? `${day}: ${parts.join(', ')}.` : `${day}: no weigh-in.`;
 }
 
-export function stepsReadout(d: TrendDay, today: string): string {
-	const day = dayLabel(d.date, today);
+export function stepsReadout(d: TrendDay & { end?: string }, today: string): string {
+	const { day, each } = barLabel(d, today);
 	const gym = d.gym_minutes ? `, gym ${d.gym_minutes} min` : '';
-	return d.steps === null ? `${day}: no steps recorded${gym}.` : `${day}: ${d.steps} steps${gym}.`;
+	return d.steps === null ? `${day}: no steps recorded${gym}.` : `${day}: ${round(d.steps)} steps${each}${gym}.`;
 }
 
 /** About `n` evenly spaced dates for an x axis, always including the first and last. */
@@ -132,6 +170,15 @@ export function consistency(days: TrendDay[]) {
 		unknown: count('unknown'),
 		logged: days.filter((d) => d.eaten_kcal !== null).length
 	};
+}
+
+/**
+ * The phone's weekly consistency cells past 31 days: each week's average intake against its
+ * average budget (the same weeks as `chartBars`). Empty for shorter ranges.
+ */
+export function weekCells(days: TrendDay[]): { date: string; end: string; kind: ConsistencyKind }[] {
+	if (days.length <= WEEKLY_AFTER) return [];
+	return chartBars(days).map((b) => ({ date: b.date, end: b.end, kind: consistencyKind(b) }));
 }
 
 /** Columns for the consistency calendar: a week wide for 7 days, then 10, 15 and 30 across. */

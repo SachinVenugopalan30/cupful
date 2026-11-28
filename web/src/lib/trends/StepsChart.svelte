@@ -1,22 +1,23 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!--
-  StepsChart — steps per day against your typical day (the profile has no step goal). Bars grow on
-  mount and replay when the range changes; tap a bar to read its day.
+  StepsChart — steps per day (a bar a week past 31 days) against your typical day (the profile has
+  no step goal). Bars grow on mount and replay when the range changes; tap a bar to read it.
 -->
 <script lang="ts">
 	import type { TrendDay } from '../api';
 	import CountUp from '#lib/motion/CountUp.svelte';
 	import ChartCard from './ChartCard.svelte';
-	import { axisLabels, formatNumber, stepsReadout, stepsStats } from './logic.ts';
+	import { axisLabels, chartBars, formatNumber, stepsReadout, stepsStats, type Bar } from './logic.ts';
 
 	let { days, today, typicalSteps }: { days: TrendDay[]; today: string; typicalSteps: number | null } = $props();
 
 	const s = $derived(stepsStats(days, typicalSteps));
-	const max = $derived(Math.max(1, s.best ?? 0, typicalSteps ?? 0) * 1.05);
+	const bars = $derived(chartBars(days));
+	const max = $derived(Math.max(1, ...bars.map((b) => b.steps ?? 0), typicalSteps ?? 0) * 1.05);
 	const typicalY = $derived(typicalSteps !== null && typicalSteps > 0 ? 100 - (typicalSteps / max) * 100 : null);
 	const labels = $derived(
 		axisLabels(
-			days.map((d) => d.date),
+			bars.map((b) => b.end),
 			today
 		)
 	);
@@ -32,7 +33,7 @@
 		return `${gap} · ${best}`;
 	});
 
-	let selected = $state<TrendDay | null>(null);
+	let selected = $state<Bar | null>(null);
 	$effect(() => {
 		void days.length; // a new range clears the tapped day
 		selected = null;
@@ -56,8 +57,8 @@
 	{/snippet}
 	<div class="chart-wrap">
 		{#key days.length}
-			<svg class="chart" viewBox="0 0 {days.length} 100" preserveAspectRatio="none" aria-hidden="true">
-				{#each days as d, i (d.date)}
+			<svg class="chart" viewBox="0 0 {bars.length} 100" preserveAspectRatio="none" aria-hidden="true">
+				{#each bars as d, i (d.date)}
 					{#if d.steps !== null}
 						<!-- Pointer readout only; the card's summary is the keyboard path (design.md). -->
 						<!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -76,7 +77,7 @@
 					{/if}
 				{/each}
 				{#if typicalY !== null}
-					<line class="typical grow-x" style="--n: 6" x1="0" x2={days.length} y1={typicalY} y2={typicalY} vector-effect="non-scaling-stroke" />
+					<line class="typical grow-x" style="--n: 6" x1="0" x2={bars.length} y1={typicalY} y2={typicalY} vector-effect="non-scaling-stroke" />
 				{/if}
 			</svg>
 		{/key}
