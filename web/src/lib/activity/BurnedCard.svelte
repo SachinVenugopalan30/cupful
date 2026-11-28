@@ -6,15 +6,14 @@
 -->
 <script lang="ts">
 	import CountUp from '#lib/motion/CountUp.svelte';
-	import { session, today } from '#lib/session.svelte.ts';
+	import { timeZone, today } from '#lib/session.svelte.ts';
 	import type { ActivityDay } from './day.svelte.ts';
 	import { burnedAsOf } from './logic.ts';
 
 	let { ctl }: { ctl: ActivityDay } = $props();
 	const d = $derived(ctl.data!);
 	const burned = $derived(d.burned_kcal ?? null);
-	const tz = $derived(session.profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
-	const asOf = $derived(burnedAsOf(d, today(), tz));
+	const asOf = $derived(burnedAsOf(d, today(), timeZone()));
 </script>
 
 <section class="card stat" aria-labelledby="burned-h" data-testid="burned-card">

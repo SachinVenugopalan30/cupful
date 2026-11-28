@@ -62,6 +62,7 @@ Two fixes against the first pass of the plan: light `--under` on `--under-soft` 
 | Fat `--fat` | `#be3a5a` | `#fb93ad` | 5.14 / 8.54 |
 | Steps `--steps` | `var(--under)` | `var(--under)` | 5.22 / 9.58 |
 | Weight `--weight` | `#8e4f6b` | `#d8a6c8` | 5.82 / 8.83 |
+| Burned `--burned` | `#6447c4` | `#b49cff` | 6.26 / 7.90 |
 | Breakfast `--breakfast` | `#c2410c` | `#d9824f` | 5.00 / 6.28 |
 | Lunch `--lunch` | `var(--under)` | `var(--under)` | 5.22 / 9.58 |
 | Dinner `--dinner` | `#2b63c4` | `#7fb0ff` | 5.50 / 8.26 |
@@ -71,7 +72,7 @@ Two fixes against the first pass of the plan: light `--under` on `--under-soft` 
 
 Macros use `--protein`, `--carbs` and `--fat`, with `--*-text` for labels. Meal types use `--meal-{breakfast,lunch,dinner,snack}` plus `-soft` and `-text`. The Meals group headers use them with a dot and label, and the selected state of the meal-type `.segmented` control uses them.
 
-Charts use `--chart-1..4`: protein, fat, steps, carbs. Intake bars use `--chart-intake` (blue). Bars over budget use `--chart-over` (rose). Weight uses `--chart-weight` (berry). Steps and rolling averages use `--chart-steps` and `--chart-average` (teal).
+Charts use `--chart-1..4`: protein, fat, steps, carbs. Intake bars use `--chart-intake` (blue). Bars over budget use `--chart-over` (rose). Weight uses `--chart-weight` (berry). Steps and rolling averages use `--chart-steps` and `--chart-average` (teal). Google's calories burned use `--burned` (violet), a hue no other series uses, so burn never reads as "over".
 
 ### Aliases
 
@@ -133,20 +134,24 @@ One logo, the measuring jug, everywhere: an open-top jug outline in ink with a p
 
 ## Charts
 
-Trends draws its own small SVG charts (`IntakeChart`, `WeightChart` and `StepsChart` in `web/src/lib/trends/`) so the line can stay continuous and the motion can be CSS. `ChartCard` frames every chart: title, headline figure, summary, readout and empty state.
+Trends draws its own small SVG charts (`IntakeChart`, `BurnedChart`, `WeightChart` and `StepsChart` in `web/src/lib/trends/`) so the line can stay continuous and the motion can be CSS. `ChartCard` frames every chart: title, headline figure, summary, readout and empty state.
 
-- Intake bars use `--chart-intake` (blue). Bars over budget use `--chart-over` (brick). The budget line uses `--chart-budget` as a dashed path, broken on days without a budget.
+- Intake bars use `--chart-intake` (blue). Bars over budget use `--chart-over` (brick). The budget line uses `--chart-budget` as a dashed path, broken on days without a budget; a lone point draws as a tick across its bar.
 - Weight uses `--chart-weight` (berry) for the line and its 14% area fill; the readout still names the 7-day average. Steps use `--chart-steps` (teal). Grid lines use `--chart-grid` and axis text uses `--chart-axis`.
 - Color is never alone. A legend names each mark with a shape and a word. Over-budget days also say "over" in the readout.
 - There is no floating tooltip, because it moves under the finger. The day touched, hovered or clicked is written as a sentence in a fixed two-line readout above the chart, for example "Fri 16 Oct: 1797 kcal eaten of 2154 kcal, 357 left." The sentence stays after the finger lifts, so tapping never shifts the layout.
 - The plot is `role="img"` with an `aria-label` summary of range, counts and averages. Keyboard users get the summary only. There is no keyboard day-stepping yet.
 - Each chart has its own `.empty` sentence that says what to log to fill it. The average card does the same. Gaps, such as no meals or no weigh-in, are gaps, never zeros.
-- The range control (7d, 30d, 90d, 365d) is a `.segmented` control remembered per device. Bars thin to hairlines past 120 days.
+- The range control (7d, 30d, 90d, 365d) is a `.segmented` control remembered per device. Past 31 days the intake, steps and burned charts draw a bar a week (`chartBars`): the daily average over the days with a value, counted back from today. A week's budget is averaged over its meal days, or over all its days when it has no meals, so the line runs on. Headline averages and counts stay daily.
+- Burned (with Google Health) sits beside intake: Google's total calories a day, the average, and how it compares with what was eaten over the days that have both. Tapping a bar reads burn and intake together.
 - The weight line has a 14% area fill and no dash animation, so it reads as one continuous trend. Motion is 760 ms bar growth with a 16 ms stagger capped at 15 bars, an area fade over 600 ms after 120 ms, consistency cells that fade over 360 ms in 18 ms steps instead of popping, and macro/mix bars growing over 760 ms in 80 ms steps. Headline numbers count with `CountUp` over `--dur-slow`. Reduced motion removes all of it.
-- Consistency shows one cell per day, capped at 30 columns. Blue is within budget, brick is over, grey is no log.
+- Consistency shows one cell per day, capped at 30 columns. Past 31 days a phone shows a cell per week instead (`weekCells`, a week's average intake against its average budget); from 60 rem it stays daily. Blue is within budget, brick is over, grey is no log.
 - "Eaten most" lists the five most-logged meals in the range: label, meal type, count, last date and average kcal, with a thin `--accent` bar scaled to the top count. It hides when the server omits `top_meals` and shows an empty sentence for an empty range. Only rows present when the range mounted animate.
 
-## Activity
+## Today and Activity
+
+- Today has a pill row under the heading: the day's steps (a link to `/activity`), Google's calories burned with "as of" the sync time for today, and **Sync**. Burn and Sync appear once Google Health is connected, or when the day already has a synced burn. Below 30 rem the pills keep one row: "burned" and the sync time become screen-reader text and a sync note takes its own line. The gym tile stays under the jug.
+- Grid cards on Trends and Activity stretch to their row, so cards sharing a row end level. Trends on desktop is two equal columns that pair cards of similar height; Activity puts budget, steps, burned (with Google) and gym across the top.
 
 - The day's cards (Steps, Gym, Weigh-in) each carry one or two plain facts under the figure: steps as a `.meter` against the typical day and a 7-day average; gym sessions in the last 7 days and the last day trained; the weigh-in change since the previous one and a 30-day line. Facts only appear when the data exists. From 46 rem the three cards stretch to one height, with each caption pinned to the bottom. Gym's body parts are one "Trained: Chest, Legs" button that opens a checklist panel (a `<details class="menu">`, `dismiss.ts`: Esc, outside click, Done); each tick saves at once. When the day has no weigh-in, the card shows the latest earlier weigh-in with a "Carried" chip and the source date in the caption; editing it saves a weigh-in for the selected day.
 - "This week" is a full-width card under them: a fixed seven-day window. Each day shows steps as a `--steps` bar scaled to the week's highest, a dashed line at the typical day, a `--accent` dot on gym days, the synced workout count in a small pill on a fixed row (fits counts up to two digits), and the weekday and date. A day without steps is a thin tick, never a zero bar. Tapping a day inside the window selects it without moving the window; only a date outside the window shifts it. Each button's `aria-label` is a sentence ("Yesterday: 9,100 steps, 40 min gym, Workout: Strength training"); hovering or focusing a day shows the same steps, gym, trained parts and workout names in a tooltip. The selected day has `aria-current="date"`. It fits 360 px with seven equal columns.
@@ -154,6 +159,7 @@ Trends draws its own small SVG charts (`IntakeChart`, `WeightChart` and `StepsCh
 - "Workouts" lists what Google Health synced for the selected day: icon, name, time, duration, km, kcal, average heart rate, and a "Counts as gym" chip (`--accent-soft`), in two-line rows (name and time, then type and figures). Beyond six a day shows "Show N more". Distances are km because there is no distance unit setting. Empty: "No workouts synced for this day.", plus a Settings pointer only when Google is configured but not connected.
 - The Budget card's "How it's worked out" is a small popover above its link (`.menu-panel.up`): one label/value line per server term in small tabular type, a Close button, Esc and outside click dismiss. It never pushes the page.
 - A compact card reports what steps and gym added to the budget, from the server's terms. With a fixed goal it says "Burned beyond base" and shows the goal itself.
+- Burned (with Google Health) shows Google's total calories for the day, resting plus active, and a 7-day average. It is read only and never changes the budget.
 
 ## Tokens
 
@@ -165,7 +171,7 @@ Tokens live in `web/src/lib/styles/tokens.css`.
 | Brand | `--accent`, `--accent-hover`, `--on-accent`, `--accent-soft`, `--accent-text`, `--focus-ring` |
 | Jug | `--fill`, `--fill-top`, `--glass` |
 | Meaning | `--under`/`--under-soft`, `--over`/`--over-soft`, `--warning`/`--warning-soft`, `--error`/`--error-soft` |
-| Data | `--protein`, `--carbs`, `--fat`, `--steps`, `--weight`, `--breakfast`, `--lunch`, `--dinner`, `--snack`, each with text or soft variants where used |
+| Data | `--protein`, `--carbs`, `--fat`, `--steps`, `--weight`, `--burned`, `--breakfast`, `--lunch`, `--dinner`, `--snack`, each with text or soft variants where used |
 | Aliases | `--coral`, `--sage`, `--gold` plus `-soft` and `-text`; `--sand`, `--sand-soft`; `--meal-*`; `--chart-1..4` |
 | Sources | `--src-db`/`--src-db-soft` ("Database"), `--src-ai`/`--src-ai-soft` ("AI estimate") |
 | Charts | `--chart-intake`, `--chart-budget`, `--chart-weight`, `--chart-average`, `--chart-steps`, `--chart-over`, `--chart-grid`, `--chart-axis` |

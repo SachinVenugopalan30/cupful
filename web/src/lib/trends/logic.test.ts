@@ -276,24 +276,51 @@ describe('chartBars', () => {
 	});
 
 	it('averages weeks counted back from the last day, leaving any short week first', () => {
-		const days = [...run(31), d('2026-02-01'), d('2026-02-02', { eaten_kcal: 500, budget_kcal: 400, gym_minutes: 30 })];
+		const days = [
+			...run(31),
+			d('2026-02-01', { burned_kcal: 2000 }),
+			d('2026-02-02', { eaten_kcal: 500, budget_kcal: 400, gym_minutes: 30, burned_kcal: 2400 })
+		];
 		const bars = chartBars(days);
 		expect(bars).toHaveLength(5);
 		expect(bars[0]).toMatchObject({ date: '2026-01-01', end: '2026-01-05' });
-		// Jan 27 to Feb 2: meals on Jan 27-31 and Feb 2, steps on Jan 27, 29, 31.
-		expect(bars[4]).toMatchObject({ date: '2026-01-27', end: '2026-02-02', steps: 1000, gym_minutes: 30, budget_kcal: 400 });
+		// Jan 27 to Feb 2: meals on Jan 27-31 and Feb 2, steps on Jan 27, 29, 31, burn on Feb 1-2.
+		expect(bars[4]).toMatchObject({ date: '2026-01-27', end: '2026-02-02', steps: 1000, gym_minutes: 30, budget_kcal: 400, burned_kcal: 2200 });
 		expect(bars[4].eaten_kcal).toBeCloseTo((2700 + 2800 + 2900 + 3000 + 3100 + 500) / 6);
 	});
 
 	it('leaves a week with nothing logged empty, not zero', () => {
 		const days = [...run(28), ...Array.from({ length: 7 }, (_, i) => d(`2026-02-0${i + 1}`))];
-		expect(chartBars(days).at(-1)).toMatchObject({ eaten_kcal: null, steps: null, budget_kcal: null, gym_minutes: null });
+		expect(chartBars(days).at(-1)).toMatchObject({ eaten_kcal: null, steps: null, budget_kcal: null, gym_minutes: null, burned_kcal: null });
 	});
 
-	it('reads a week out as a range with daily averages', () => {
-		const week = { ...d('2026-01-05', { eaten_kcal: 1800, budget_kcal: 2000, steps: 9000 }), end: '2026-01-11' };
+	it("gives a week with no meals its days' budget, so the line runs on", () => {
+		const days = Array.from({ length: 35 }, (_, i) =>
+			d(`2026-01-${String(i + 1).padStart(2, '0')}`, { budget_kcal: 2000 + i, eaten_kcal: i < 28 ? 1800 : null })
+		);
+		expect(chartBars(days).at(-1)).toMatchObject({ eaten_kcal: null, budget_kcal: 2031 }); // mean of 2028..2034
+		// A week with meals keeps the meal-day average the readout and colours compare against.
+		days[0] = { ...days[0], eaten_kcal: null };
+		expect(chartBars(days)[0].budget_kcal).toBe(2003.5); // Jan 1-7, meals on Jan 2-7: 2001..2006
+	});
+});
+
+describe('budgetRuns', () => {
+	it('splits the line at unknown budgets and draws a lone point as a tick across its bar', () => {
+		const b = (budget: number | null) => ({ budget_kcal: budget });
+		expect(budgetRuns([b(50), b(100), b(null), b(50)], 100)).toEqual(['0.5,50 1.5,0', '3.12,50 3.88,50']);
+		expect(budgetRuns([b(null)], 100)).toEqual([]);
+	});
+});
+
+describe('week readouts', () => {
+	it('name the range and give daily averages', () => {
+		const week = { ...d('2026-01-05', { eaten_kcal: 1800, budget_kcal: 2000, steps: 9000, burned_kcal: 2310 }), end: '2026-01-11' };
 		expect(intakeReadout(week, '2026-03-01')).toBe('Jan 5 to Jan 11: 1800 kcal a day eaten of 2000 kcal, 200 left.');
 		expect(stepsReadout(week, '2026-03-01')).toBe('Jan 5 to Jan 11: 9000 steps a day.');
+		expect(burnedReadout(week, '2026-03-01')).toBe('Jan 5 to Jan 11: 2310 kcal a day burned, 1800 eaten.');
+		expect(burnedReadout({ ...week, eaten_kcal: null }, '2026-03-01')).toBe('Jan 5 to Jan 11: 2310 kcal a day burned.');
+		expect(burnedReadout({ ...week, burned_kcal: null }, '2026-03-01')).toBe('Jan 5 to Jan 11: not synced.');
 	});
 });
 
@@ -315,38 +342,8 @@ describe('weekCells', () => {
 	});
 });
 
-describe('weekly budget and the budget line', () => {
-	it('a week with no meals still carries its days\' budget, so the line does not break', () => {
-		const days = Array.from({ length: 35 }, (_, i) =>
-			d(`2026-01-${String(i + 1).padStart(2, '0')}`, { budget_kcal: 2000 + i, eaten_kcal: i < 28 ? 1800 : null })
-		);
-		const last = chartBars(days).at(-1)!;
-		expect(last.eaten_kcal).toBeNull();
-		expect(last.budget_kcal).toBe(2031); // mean of 2028..2034
-		// A week with meals keeps the meal-day average the readout and colours compare against.
-		days[0] = { ...days[0], eaten_kcal: null };
-		expect(chartBars(days)[0].budget_kcal).toBe(2003.5); // Jan 1-7, meals on Jan 2-7: 2001..2006
-	});
-
-	it('splits the line at unknown budgets and draws a lone point as a tick across its bar', () => {
-		const b = (budget: number | null) => ({ budget_kcal: budget });
-		expect(budgetRuns([b(50), b(100), b(null), b(50)], 100)).toEqual(['0.5,50 1.5,0', '3.12,50 3.88,50']);
-		expect(budgetRuns([b(null)], 100)).toEqual([]);
-	});
-});
-
-describe('burned', () => {
-	it('weekly bars average the days Google reported', () => {
-		const days = Array.from({ length: 35 }, (_, i) =>
-			d(`2026-01-${String(i + 1).padStart(2, '0')}`, { burned_kcal: i >= 28 ? 2000 + (i % 2) * 400 : null })
-		);
-		const bars = chartBars(days);
-		expect(bars.at(-1)!.burned_kcal).toBeCloseTo((2000 * 4 + 2400 * 3) / 7);
-		expect(bars[0].burned_kcal).toBeNull();
-		expect(chartBars(days.slice(0, 3))[0].burned_kcal).toBeNull();
-	});
-
-	it('averages burn and compares it with intake only on days with both', () => {
+describe('burnedStats and burnedNote', () => {
+	it('average burn, and compare it with intake only on days with both', () => {
 		const days = [
 			d('2026-01-01', { burned_kcal: 2400, eaten_kcal: 1800 }),
 			d('2026-01-02', { burned_kcal: 2200 }),
@@ -357,17 +354,10 @@ describe('burned', () => {
 		expect(burnedStats([d('2026-01-01')])).toEqual({ count: 0, avg: null, diff: null });
 	});
 
-	it('says how burn compares with what was eaten', () => {
+	it('say how burn compares with what was eaten', () => {
 		expect(burnedNote(590.4)).toBe('on average 590 kcal more than you ate');
 		expect(burnedNote(-1200)).toBe('on average 1,200 kcal less than you ate');
 		expect(burnedNote(0.3)).toBe('on average about what you ate');
 		expect(burnedNote(null)).toBe('');
-	});
-
-	it('reads a bar out with what was eaten', () => {
-		const week = { ...d('2026-01-05', { burned_kcal: 2310, eaten_kcal: 1720 }), end: '2026-01-11' };
-		expect(burnedReadout(week, '2026-03-01')).toBe('Jan 5 to Jan 11: 2310 kcal a day burned, 1720 eaten.');
-		expect(burnedReadout({ ...week, eaten_kcal: null }, '2026-03-01')).toBe('Jan 5 to Jan 11: 2310 kcal a day burned.');
-		expect(burnedReadout({ ...week, burned_kcal: null }, '2026-03-01')).toBe('Jan 5 to Jan 11: not synced.');
 	});
 });

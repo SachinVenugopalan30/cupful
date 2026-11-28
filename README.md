@@ -21,11 +21,11 @@ Version 1.0.1.
 - Barcode scan, label entry and saved products, with the household units from the label.
 - Daily calorie and macro budget from your profile, or a fixed daily calorie goal.
 - Week-strip tooltips for steps and activity, and a live GitHub star link.
-- Trends for intake, weight and steps.
+- Trends for intake, weight, steps and calories burned.
 - Activity log for steps, gym minutes, body parts and weigh-ins.
 - Offline reads and a write queue that syncs when the connection returns.
 - Several people per instance. An admin creates one-time invite links.
-- Optional Google Health steps sync.
+- Optional Google Health sync for steps, calories burned and workouts.
 - A token API for iOS Shortcuts and Android automation apps.
 - CSV import and export for Fuel Ledger. JSON backup per account.
 - One binary with SQLite and an embedded web app.
@@ -80,7 +80,7 @@ Read [docs/self-hosting.md](docs/self-hosting.md) before you expose it. Secure c
 | [Import and export](docs/import-export.md) | CSV format, Fuel Ledger import, round trips and limits |
 | [Backups](docs/backups.md) | JSON backup and restore, nightly SQLite copy, secret key |
 | [Shortcuts and ingest](docs/shortcuts.md) | Tokens, the activity endpoint, iOS Shortcuts, Android apps |
-| [Google Health](docs/google-health.md) | Optional steps sync and its Google Cloud setup |
+| [Google Health](docs/google-health.md) | Optional steps, calories burned and workouts sync, and its Google Cloud setup |
 | [Design](docs/design.md) | Visual direction, theme, palette, tokens and component rules |
 | [Decisions](docs/decisions.md) | Engineering log of deviations and notable choices |
 

@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
 	import { google, type GoogleStatus } from '#lib/api.ts';
-	import { session } from '#lib/session.svelte.ts';
+	import { timeZone } from '#lib/session.svelte.ts';
 	import {
 		formatClock,
 		formatDuration,
@@ -20,7 +20,6 @@
 
 	let { date, win }: { date: string; win: ActivityWindow | null } = $props();
 
-	const tz = $derived(session.profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
 	const list = $derived(
 		win && windowCovers(win, date, 7) ? win.workouts.filter((w) => w.date === date) : null
 	);
@@ -73,7 +72,7 @@
 						<p class="title">
 							<span class="name">{w.name || w.type_label}</span>
 							{#if w.counts_as_gym}<span class="chip chip-accent">Counts as gym</span>{/if}
-							<span class="time small muted num">{formatClock(w.start, tz)}</span>
+							<span class="time small muted num">{formatClock(w.start, timeZone())}</span>
 						</p>
 						<p class="stats small muted">
 							{[

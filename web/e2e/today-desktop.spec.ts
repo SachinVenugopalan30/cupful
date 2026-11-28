@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Wide Today: the jug column holds the gym tile and the "This week" bars; phones get no week card.
-// Steps sit in the pill row on every width; without Google Health there is no Sync pill. Own server with a demo user's 14 days of data.
+// Steps sit in the pill row on every width and link to /activity. Own server with a demo user's 14 days of data.
 import { expect, test } from '@playwright/test';
 import { login, randomPort, seedDay, seedDemoUser, startCupful, type CupfulServer } from './helpers/server';
 
@@ -40,7 +40,6 @@ test('wide Today shows the week card and the steps pill, phones do not show the 
 	await expect(week).toBeVisible();
 	await expect(week.locator('ol.bars > li.bar')).toHaveCount(7);
 	await expect(week.locator('li.bar.today')).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Sync' })).toHaveCount(0);
 
 	const steps = page.getByTestId('steps-pill');
 	await expect(steps).toContainText(/[\d,]+ steps/);

@@ -32,9 +32,14 @@ export const session = $state({
 /** The day Today shows, `YYYY-MM-DD`. Set to the user's today when the profile loads. */
 export const day = $state({ date: '' });
 
-/** The user's today in their profile timezone (the browser's until the profile is loaded). */
+/** The profile timezone, or the browser's until the profile is loaded. */
+export function timeZone(): string {
+	return session.profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/** The user's today in their timezone. */
 export function today(): string {
-	return todayIn(session.profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+	return todayIn(timeZone());
 }
 
 /**

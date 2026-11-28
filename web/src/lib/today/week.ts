@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Today's side cards: the "This week" bars and the steps tile. Display shaping only; the numbers
-// come from the server (GET /api/trends and the day read).
+// Today's side card: the "This week" bars. Display shaping only; the numbers
+// come from the server (GET /api/trends).
 
 import type { TrendDay } from '../api';
 import { addDays } from '../date.ts';

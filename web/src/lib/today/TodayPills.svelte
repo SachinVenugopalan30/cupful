@@ -12,7 +12,7 @@
 	import { errorMessage, getDay, google, type Day, type GoogleStatus } from '#lib/api.ts';
 	import { burnedAsOf } from '#lib/activity/logic.ts';
 	import { formatKcal } from '#lib/format.ts';
-	import { session, today } from '#lib/session.svelte.ts';
+	import { timeZone, today } from '#lib/session.svelte.ts';
 	import { dataVersion } from '../offline/state.svelte.ts';
 
 	let { date, refreshKey, onSynced }: { date: string; refreshKey: number; onSynced: () => void } = $props();
@@ -46,8 +46,7 @@
 	const reconnect = $derived(status?.configured === true && status.connected && status.needs_reconnect);
 	const burned = $derived(d?.burned_kcal ?? null);
 	const showBurn = $derived(connected || burned !== null);
-	const tz = $derived(session.profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
-	const asOf = $derived(d ? burnedAsOf(d, today(), tz) : '');
+	const asOf = $derived(d ? burnedAsOf(d, today(), timeZone()) : '');
 
 	async function sync() {
 		syncing = true;

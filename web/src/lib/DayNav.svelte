@@ -93,11 +93,6 @@
 			min-width: 0;
 			padding-inline: var(--space-2);
 		}
-		/* Narrower arrows (full tap height) so heading, arrows and date share a 360px row. */
-		.step {
-			width: 2.25rem;
-			min-width: 2.25rem;
-		}
 		.back {
 			padding-inline: var(--space-2);
 		}

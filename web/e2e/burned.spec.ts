@@ -65,7 +65,7 @@ test('Today shows steps and burn pills, and Sync pulls from Google Health', asyn
 test('without Google Health a day with no burn shows neither burn nor Sync', async ({ page }) => {
 	await burn(page, null);
 	await page.goto('/');
-	await expect(page.getByTestId('steps-pill')).toBeVisible();
+	await expect(page.getByTestId('steps-pill')).toBeVisible(); // the row has rendered
 	await expect(page.getByTestId('burned-pill')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Sync' })).toHaveCount(0);
 	await page.goto('/activity');
