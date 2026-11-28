@@ -2,42 +2,15 @@
 // Shared harness for the Today specs: a private server per describe, a reused login session and
 // small page helpers.
 import { expect, type BrowserContext, type Page } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { type ChildProcess } from 'node:child_process';
+import { USER_A, startCupful as start } from './server';
 
-const BIN = fileURLToPath(new URL('../../../server/target/debug/cupful', import.meta.url));
-export const USER = { username: 'eater', password: 'correct horse' };
-export const randomPort = () => 20000 + Math.floor(Math.random() * 20000);
+export { randomPort } from './server';
+export const USER = USER_A;
 
+/** Starts a private server for a Today describe, set up for USER; see `startCupful` in server.ts. */
 export async function startCupful(port: number, env: Record<string, string>): Promise<ChildProcess> {
-	const proc = spawn(BIN, ['serve'], {
-		stdio: 'ignore',
-		env: {
-			...process.env,
-			CUPFUL_BIND: `127.0.0.1:${port}`,
-			CUPFUL_DATA_DIR: mkdtempSync(join(tmpdir(), 'cupful-e2e-today-')),
-			CUPFUL_SECURE_COOKIES: 'false',
-			CUPFUL_PRODUCT_LOOKUP: 'off',
-			CUPFUL_PROVIDER_BASE_URL: '',
-			CUPFUL_SECRET_KEY: '',
-			...env
-		}
-	});
-	const base = `http://127.0.0.1:${port}`;
-	for (let i = 0; i < 100; i++) {
-		if (await fetch(`${base}/api/health`).then((r) => r.ok, () => false)) break;
-		await new Promise((r) => setTimeout(r, 100));
-	}
-	const res = await fetch(`${base}/api/auth/setup`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json', 'X-Cupful': '1' },
-		body: JSON.stringify({ ...USER, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })
-	});
-	expect(res.ok).toBe(true);
-	return proc;
+	return (await start(port, env)).proc;
 }
 
 // The server allows five logins per username per minute. This file now has more tests than that,

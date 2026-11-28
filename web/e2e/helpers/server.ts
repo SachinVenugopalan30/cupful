@@ -53,13 +53,18 @@ export async function startCupful(
 ): Promise<CupfulServer> {
 	const dataDir = mkdtempSync(join(tmpdir(), 'cupful-e2e-offline-'));
 	const proc = spawn(BIN, ['serve'], {
-		stdio: 'ignore',
+		stdio: ['ignore', 'ignore', 'pipe'],
 		env: serverEnv(port, dataDir, env),
 	});
+	// Keep the end of stderr (read continuously, so a full pipe never blocks the server): when the
+	// server does not come up, the failure says why, such as a port already in use.
+	let stderr = '';
+	proc.stderr?.on('data', (chunk) => (stderr = (stderr + chunk).slice(-2000)));
 	const base = `http://127.0.0.1:${port}`;
 
+	// A cold CI runner can take a while for the first start and its migrations.
 	let up = false;
-	for (let i = 0; i < 200; i++) {
+	for (let i = 0; i < 300 && proc.exitCode === null; i++) {
 		if (
 			await fetch(`${base}/api/health`).then(
 				(r) => r.ok,
@@ -71,7 +76,12 @@ export async function startCupful(
 		}
 		await new Promise((r) => setTimeout(r, 100));
 	}
-	expect(up, 'cupful server did not become healthy').toBe(true);
+	expect(
+		up,
+		`cupful server on port ${port} did not become healthy` +
+			(proc.exitCode === null ? ' within 30 s' : ` (exited with ${proc.exitCode})`) +
+			(stderr ? `:\n${stderr}` : '')
+	).toBe(true);
 
 	const res = await fetch(`${base}/api/auth/setup`, {
 		method: 'POST',

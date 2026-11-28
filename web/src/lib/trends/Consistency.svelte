@@ -1,17 +1,19 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!--
   Consistency — a calendar with one cell per day in the range: within budget, over, or no log. The
-  classification is `consistency()` in logic.ts. The cells pop in one after another, and again when
-  the range changes (the grid is keyed on the number of days).
+  classification is `consistency()` in logic.ts. Past 31 days a phone shows a cell per week instead
+  (`weekCells()`); CSS picks the grid, and the hidden one is display: none. The cells pop in one
+  after another, and again when the range changes (the grid is keyed on the number of days).
 -->
 <script lang="ts">
 	import type { TrendDay } from '../api';
-	import { consistency, consistencyColumns, shortDate } from './logic.ts';
+	import { consistency, consistencyColumns, shortDate, weekCells } from './logic.ts';
 
 	let { days }: { days: TrendDay[] } = $props();
 
 	const c = $derived(consistency(days));
 	const columns = $derived(consistencyColumns(days.length));
+	const weeks = $derived(weekCells(days));
 	const word = (kind: string) =>
 		kind === 'in'
 			? 'within budget'
@@ -34,11 +36,18 @@
 		</span>
 	</div>
 	{#key days.length}
-		<div class="grid" role="img" aria-label={summary} style:--cols={columns}>
+		<div class="grid" class:daily={weeks.length} role="img" aria-label={summary} style:--cols={columns}>
 			{#each c.cells as cell, i (cell.date)}
 				<i class="{cell.kind} pop" style:--n={Math.min(i, 30) * 0.5} title="{shortDate(cell.date)}: {word(cell.kind)}" aria-hidden="true"></i>
 			{/each}
 		</div>
+		{#if weeks.length}
+			<div class="grid weekly" role="img" aria-label="{summary} One cell per week, by its average." style:--cols={Math.min(weeks.length, 14)}>
+				{#each weeks as cell, i (cell.date)}
+					<i class="{cell.kind} pop" style:--n={Math.min(i, 30) * 0.5} title="{shortDate(cell.date)} to {shortDate(cell.end)}: {word(cell.kind)} on average" aria-hidden="true"></i>
+				{/each}
+			</div>
+		{/if}
 	{/key}
 	<p class="legend">
 		<span class="key"><i class="swatch in"></i>Within budget</span>
@@ -66,6 +75,18 @@
 		display: grid;
 		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
 		gap: 5px;
+	}
+	/* Past 31 days: weekly cells on a phone, daily from the desktop breakpoint up. */
+	.grid.daily {
+		display: none;
+	}
+	@media (min-width: 60rem) {
+		.grid.daily {
+			display: grid;
+		}
+		.grid.weekly {
+			display: none;
+		}
 	}
 	.grid i {
 		aspect-ratio: 1;

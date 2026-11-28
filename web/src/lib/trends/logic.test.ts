@@ -21,7 +21,10 @@ import {
 	stepsReadout,
 	tickDates,
 	weightStats,
-	weightReadout
+	weightReadout,
+	budgetRuns,
+	chartBars,
+	weekCells
 } from './logic';
 
 const d = (date: string, o: Partial<TrendDay> = {}): TrendDay => ({
@@ -255,5 +258,75 @@ describe('averageNote', () => {
 		expect(averageNote({ intake: 2100.4, budget: 2002 })).toBe('98 kcal over your 2,002 kcal budget on average');
 		expect(averageNote({ intake: 1900, budget: null })).toBe('');
 		expect(averageNote({ intake: null, budget: 2000 })).toBe('');
+	});
+});
+
+describe('chartBars', () => {
+	const run = (n: number) =>
+		Array.from({ length: n }, (_, i) => d(`2026-01-${String(i + 1).padStart(2, '0')}`, { eaten_kcal: 100 * (i + 1), steps: i % 2 ? null : 1000 }));
+
+	it('keeps one bar per day up to 31 days', () => {
+		const bars = chartBars(run(30));
+		expect(bars).toHaveLength(30);
+		expect(bars[0]).toMatchObject({ date: '2026-01-01', end: '2026-01-01', eaten_kcal: 100 });
+	});
+
+	it('averages weeks counted back from the last day, leaving any short week first', () => {
+		const days = [...run(31), d('2026-02-01'), d('2026-02-02', { eaten_kcal: 500, budget_kcal: 400, gym_minutes: 30 })];
+		const bars = chartBars(days);
+		expect(bars).toHaveLength(5);
+		expect(bars[0]).toMatchObject({ date: '2026-01-01', end: '2026-01-05' });
+		// Jan 27 to Feb 2: meals on Jan 27-31 and Feb 2, steps on Jan 27, 29, 31.
+		expect(bars[4]).toMatchObject({ date: '2026-01-27', end: '2026-02-02', steps: 1000, gym_minutes: 30, budget_kcal: 400 });
+		expect(bars[4].eaten_kcal).toBeCloseTo((2700 + 2800 + 2900 + 3000 + 3100 + 500) / 6);
+	});
+
+	it('leaves a week with nothing logged empty, not zero', () => {
+		const days = [...run(28), ...Array.from({ length: 7 }, (_, i) => d(`2026-02-0${i + 1}`))];
+		expect(chartBars(days).at(-1)).toMatchObject({ eaten_kcal: null, steps: null, budget_kcal: null, gym_minutes: null });
+	});
+
+	it('reads a week out as a range with daily averages', () => {
+		const week = { ...d('2026-01-05', { eaten_kcal: 1800, budget_kcal: 2000, steps: 9000 }), end: '2026-01-11' };
+		expect(intakeReadout(week, '2026-03-01')).toBe('Jan 5 to Jan 11: 1800 kcal a day eaten of 2000 kcal, 200 left.');
+		expect(stepsReadout(week, '2026-03-01')).toBe('Jan 5 to Jan 11: 9000 steps a day.');
+	});
+});
+
+describe('weekCells', () => {
+	const day = (i: number, o: Partial<TrendDay> = {}) => d(`2026-01-${String(i).padStart(2, '0')}`, o);
+
+	it('is empty up to 31 days, where the daily grid is used everywhere', () => {
+		expect(weekCells(Array.from({ length: 31 }, (_, i) => day(i + 1)))).toEqual([]);
+	});
+
+	it('marks each week by its average intake against its average budget', () => {
+		const days = Array.from({ length: 32 }, (_, i) => day((i % 31) + 1));
+		days[31] = d('2026-02-01', { eaten_kcal: 2500, budget_kcal: 2000 }); // last week: over
+		days[30] = day(31, { eaten_kcal: 1000, budget_kcal: 2000 }); // averages to 1750 of 2000: within
+		days[24] = day(25, { eaten_kcal: 1800 }); // logged, no budget
+		expect(weekCells(days).map((c) => c.kind)).toEqual(['none', 'none', 'none', 'unknown', 'in']);
+		days[30] = day(31);
+		expect(weekCells(days).at(-1)).toEqual({ date: '2026-01-26', end: '2026-02-01', kind: 'over' });
+	});
+});
+
+describe('weekly budget and the budget line', () => {
+	it('a week with no meals still carries its days\' budget, so the line does not break', () => {
+		const days = Array.from({ length: 35 }, (_, i) =>
+			d(`2026-01-${String(i + 1).padStart(2, '0')}`, { budget_kcal: 2000 + i, eaten_kcal: i < 28 ? 1800 : null })
+		);
+		const last = chartBars(days).at(-1)!;
+		expect(last.eaten_kcal).toBeNull();
+		expect(last.budget_kcal).toBe(2031); // mean of 2028..2034
+		// A week with meals keeps the meal-day average the readout and colours compare against.
+		days[0] = { ...days[0], eaten_kcal: null };
+		expect(chartBars(days)[0].budget_kcal).toBe(2003.5); // Jan 1-7, meals on Jan 2-7: 2001..2006
+	});
+
+	it('splits the line at unknown budgets and draws a lone point as a tick across its bar', () => {
+		const b = (budget: number | null) => ({ budget_kcal: budget });
+		expect(budgetRuns([b(50), b(100), b(null), b(50)], 100)).toEqual(['0.5,50 1.5,0', '3.12,50 3.88,50']);
+		expect(budgetRuns([b(null)], 100)).toEqual([]);
 	});
 });
