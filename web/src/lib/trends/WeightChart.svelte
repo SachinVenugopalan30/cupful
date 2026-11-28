@@ -48,7 +48,7 @@
 
 	let selected = $state<{ d: TrendDay; i: number } | null>(null);
 	$effect(() => {
-		void days.length; // a new range clears the tapped day
+		void days; // new data (a range change or a refetch) clears the tapped day
 		selected = null;
 	});
 	let svg: SVGSVGElement | undefined = $state();

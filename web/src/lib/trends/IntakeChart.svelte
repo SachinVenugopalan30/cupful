@@ -42,7 +42,7 @@
 
 	let selected = $state<Bar | null>(null);
 	$effect(() => {
-		void days.length; // a new range clears the tapped day
+		void days; // new data (a range change or a refetch) clears the tapped day
 		selected = null;
 	});
 	const summary = $derived(
