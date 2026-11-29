@@ -36,7 +36,7 @@ server/                 Rust crate `cupful`
   src/ai/               providers, HTTP hardening, admin settings
   src/products/         barcode lookup, label entry, saved products with household portions
   src/transfer/         CSV export/import, backup/restore
-  src/google/           optional Google Health sync: steps (sync.rs), workouts + gym minutes + gym types (workouts.rs)
+  src/google/           optional Google Health sync: steps (sync.rs), calories burned (burn.rs), workouts + gym minutes + gym types (workouts.rs)
   src/{budget,profile,ingest,demo,cleanup,time,error,crypto,assets,config,db}.rs
   migrations/           never edit a released migration
   .sqlx/                committed offline query metadata
@@ -52,7 +52,8 @@ web/                    SvelteKit app: /, /activity, /trends, /settings, /profil
   src/lib/today/UsualMeal.svelte     one-tap usual chip and its alternatives
   src/lib/today/usual.ts             usuals selection, dismissal, payload
   src/lib/today/productMatch.ts      exact saved-product match for AI items
-  src/lib/today/{Jug,TodayActivity,TodayWeek}.svelte   jug budget, steps and gym tiles, desktop week card
+  src/lib/today/{Jug,TodayActivity,TodayWeek}.svelte   jug budget, gym tile, desktop week card
+  src/lib/today/TodayPills.svelte    steps, burned and Sync pills under the Today heading
   src/lib/activity/day.svelte.ts     Activity page controller (day, window, saves)
   src/lib/settings/summaries.ts      one-line Settings row summaries from loaded state
   src/lib/motion/                    CountUp and its tween; durations come from --dur-* tokens

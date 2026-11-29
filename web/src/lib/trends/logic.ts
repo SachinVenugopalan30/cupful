@@ -97,7 +97,8 @@ export function chartBars(days: TrendDay[]): Bar[] {
 			budget_kcal: mean((logged.length ? logged : week).filter((d) => d.budget_kcal !== null).map((d) => d.budget_kcal!)),
 			weight_kg: null,
 			steps: mean(week.filter((d) => d.steps !== null).map((d) => d.steps!)),
-			gym_minutes: gym.length ? gym.reduce((a, b) => a + b, 0) : null
+			gym_minutes: gym.length ? gym.reduce((a, b) => a + b, 0) : null,
+			burned_kcal: mean(week.filter((d) => d.burned_kcal != null).map((d) => d.burned_kcal!))
 		});
 	}
 	return bars;
@@ -153,6 +154,14 @@ export function stepsReadout(d: TrendDay & { end?: string }, today: string): str
 	const { day, each } = barLabel(d, today);
 	const gym = d.gym_minutes ? `, gym ${d.gym_minutes} min` : '';
 	return d.steps === null ? `${day}: no steps recorded${gym}.` : `${day}: ${round(d.steps)} steps${each}${gym}.`;
+}
+
+/** What a tapped bar says about burn, with what was eaten beside it. */
+export function burnedReadout(d: TrendDay & { end?: string }, today: string): string {
+	const { day, each } = barLabel(d, today);
+	if (d.burned_kcal == null) return `${day}: not synced.`;
+	const eaten = d.eaten_kcal === null ? '' : `, ${round(d.eaten_kcal)} eaten`;
+	return `${day}: ${kcal(d.burned_kcal)}${each} burned${eaten}.`;
 }
 
 /** About `n` evenly spaced dates for an x axis, always including the first and last. */
@@ -272,6 +281,30 @@ export function stepsStats(days: TrendDay[], typical: number | null) {
 		best: steps.length ? Math.max(...steps) : null,
 		diff: avg !== null && typical !== null ? avg - typical : null
 	};
+}
+
+// ---- burned ----
+
+/**
+ * Average burn over the days Google reported, and how far it sat above what was eaten, over the
+ * days that have both (a day with no meals is unknown, not a day of eating nothing).
+ */
+export function burnedStats(days: TrendDay[]) {
+	const burned = days.filter((d) => d.burned_kcal != null);
+	const both = burned.filter((d) => d.eaten_kcal !== null);
+	return {
+		count: burned.length,
+		avg: mean(burned.map((d) => d.burned_kcal!)),
+		diff: mean(both.map((d) => d.burned_kcal! - d.eaten_kcal!))
+	};
+}
+
+/** The line under the burn average: how it compares with intake. */
+export function burnedNote(diff: number | null): string {
+	if (diff === null) return '';
+	const n = Math.round(diff);
+	if (n === 0) return 'on average about what you ate';
+	return `on average ${formatNumber(Math.abs(n))} kcal ${n > 0 ? 'more' : 'less'} than you ate`;
 }
 
 // ---- meal mix ----

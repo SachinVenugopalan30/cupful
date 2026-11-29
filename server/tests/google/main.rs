@@ -4,6 +4,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod burn;
 mod connection;
 mod steps;
 mod workouts;
@@ -23,6 +24,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const TZ: &str = "Asia/Kolkata";
 const ROLLUP: &str = "/users/me/dataTypes/steps/dataPoints:dailyRollUp";
+const BURN: &str = "/users/me/dataTypes/total-calories/dataPoints:dailyRollUp";
 
 fn day(offset: i32) -> jiff::civil::Date {
     today(TZ)
@@ -46,6 +48,13 @@ async fn setup() -> (MockServer, Router, AppState, Client) {
     .await;
     let mut a = admin(&app).await;
     a.put("/api/profile", profile_body()).await;
+    // No burn data unless a test mounts its own (a lower priority, so any test mock wins).
+    Mock::given(method("POST"))
+        .and(path(format!("/v4{BURN}")))
+        .respond_with(burn_rollups(&[]))
+        .with_priority(10)
+        .mount(&g)
+        .await;
     (g, app, state, a)
 }
 
@@ -108,6 +117,19 @@ fn rollups(points: &[(jiff::civil::Date, &str)]) -> ResponseTemplate {
                 "civilStartTime": {"date": {"year": y, "month": m, "day": dd}},
                 "civilEndTime": {"date": {"year": y, "month": m, "day": dd + 1}},
                 "steps": {"countSum": n},
+            })
+        })
+        .collect();
+    ResponseTemplate::new(200).set_body_json(json!({ "rollupDataPoints": pts }))
+}
+
+fn burn_rollups(points: &[(jiff::civil::Date, f64)]) -> ResponseTemplate {
+    let pts: Vec<Value> = points
+        .iter()
+        .map(|(d, kcal)| {
+            json!({
+                "civilStartTime": {"date": {"year": d.year(), "month": d.month(), "day": d.day()}},
+                "totalCalories": {"kcalSum": kcal},
             })
         })
         .collect();

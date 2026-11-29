@@ -15,7 +15,8 @@ import {
 	lastTrained,
 	lastWeight,
 	sparklinePoints,
-	stepsAverage,
+	dayAverage,
+	syncMessage,
 	stepsVsTypical,
 	toggle,
 	weekWindow,
@@ -129,7 +130,15 @@ export class ActivityDay {
 		return this.data ? stepsVsTypical(this.data.steps, this.typicalSteps) : null;
 	}
 	get avg() {
-		return this.w ? stepsAverage(this.w.days, this.weekDates) : null;
+		return this.w ? dayAverage(this.w.days, this.weekDates) : null;
+	}
+	get burnedAvg() {
+		return this.w ? dayAverage(this.w.days, this.weekDates, 'burned_kcal') : null;
+	}
+	/** Burn shows once Google is connected, or when the day already has a synced value. */
+	get showBurn() {
+		const g = this.googleStatus;
+		return (g?.configured === true && g.connected) || this.data?.burned_kcal != null;
 	}
 	get sessions() {
 		const gym = this.w ? gymDates(this.w.days, this.w.workouts) : null;
@@ -182,11 +191,16 @@ export class ActivityDay {
 		this.error = this.status = this.syncNote = '';
 		try {
 			const r = await google.sync();
-			this.status = r.changed > 0 ? 'Steps synced.' : 'Steps already up to date.';
+			this.status = syncMessage(r);
 			this.syncNote = this.status;
 			this.#opts().onChanged();
 		} catch (e) {
 			this.error = errorMessage(e);
+			// A revoked connection is stored server side; re-read it so the card stops offering Sync.
+			google.status().then(
+				(s) => (this.googleStatus = s),
+				() => {}
+			);
 		} finally {
 			this.syncing = false;
 		}

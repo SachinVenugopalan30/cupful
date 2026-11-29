@@ -209,7 +209,7 @@ test('Activity syncs steps when Google Health is connected', async () => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('/activity');
 	await page.getByRole('button', { name: 'Sync steps' }).click();
-	await expect(page.getByText('Steps synced.')).toBeVisible();
+	await expect(page.getByText('Synced from Google Health.')).toBeVisible();
 	expect(syncs).toBe(1);
 
 	await page.unroute(/\/api\/google$/);

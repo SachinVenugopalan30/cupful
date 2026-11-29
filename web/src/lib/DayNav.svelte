@@ -86,8 +86,12 @@
 		.daynav {
 			gap: var(--space-1);
 		}
+		/* As wide as the date it shows, so the year is never clipped by a fixed width. */
 		input {
-			width: 8.5rem;
+			field-sizing: content;
+			width: auto;
+			min-width: 0;
+			padding-inline: var(--space-2);
 		}
 		.back {
 			padding-inline: var(--space-2);

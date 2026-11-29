@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Day, Workout } from '../api';
 import {
 	addedToBudget,
+	burnedAsOf,
+	syncMessage,
 	weekBars,
 	formatClock,
 	formatDuration,
@@ -14,7 +16,7 @@ import {
 	parseWeight,
 	sessionsIn,
 	sparklinePoints,
-	stepsAverage,
+	dayAverage,
 	stepsVsTypical,
 	toggle,
 	weekWindow,
@@ -101,10 +103,12 @@ describe('week and insights', () => {
 		expect(stepsVsTypical(5000, null)).toBeNull();
 		expect(stepsVsTypical(5000, 0)).toBeNull();
 	});
-	it('stepsAverage skips unlogged days', () => {
+	it('dayAverage skips unlogged days', () => {
 		const days = [day('2026-10-28', { steps: 6000 }), day('2026-10-29'), day('2026-10-30', { steps: 8000 }), day('2026-10-01', { steps: 99999 })];
-		expect(stepsAverage(days, weekWindow('2026-10-30'))).toBe(7000);
-		expect(stepsAverage([], weekWindow('2026-10-30'))).toBeNull();
+		expect(dayAverage(days, weekWindow('2026-10-30'))).toBe(7000);
+		expect(dayAverage([], weekWindow('2026-10-30'))).toBeNull();
+		const burned = [{ ...days[0], burned_kcal: 2100 }, { ...days[1], burned_kcal: 2300 }];
+		expect(dayAverage(burned, weekWindow('2026-10-30'), 'burned_kcal')).toBe(2200);
 	});
 	it('gym days come from minutes or gym-counted workouts; sessions and last trained follow', () => {
 		const days = [day('2026-10-26', { gym_minutes: 45 }), day('2026-10-27', { gym_minutes: 0 })];
@@ -241,5 +245,26 @@ describe('weekBars', () => {
 		expect(weekBars(rows, 20000).bars[2].h).toBe(0.5);
 		expect(weekBars(rows, null).typicalAt).toBeNull();
 		expect(weekBars([{ date: 'd', steps: null }], null).max).toBe(1);
+	});
+});
+
+describe('burnedAsOf', () => {
+	const day = { burned_kcal: 1200, burned_synced_at: '2026-10-30T14:05:00Z' };
+	it('names the sync time for today only, since a past day is final', () => {
+		expect(burnedAsOf({ ...day, date: '2026-10-30' }, '2026-10-30', 'UTC').toLowerCase()).toBe('as of 2:05 pm');
+		expect(burnedAsOf({ ...day, date: '2026-10-29' }, '2026-10-30', 'UTC')).toBe('');
+		expect(burnedAsOf({ date: '2026-10-30', burned_kcal: null, burned_synced_at: null }, '2026-10-30', 'UTC')).toBe('');
+	});
+});
+
+describe('syncMessage', () => {
+	const r = { days: 14, changed: 0, workouts: 0, burned: 0 };
+	it('says a part failed before claiming success', () => {
+		expect(syncMessage({ ...r, burn_error: 'Google Health answered 500' })).toBe('Synced, with gaps. See Settings.');
+		expect(syncMessage({ ...r, changed: 3, workouts_error: 'x' })).toBe('Synced, with gaps. See Settings.');
+	});
+	it('tells new data from none', () => {
+		expect(syncMessage({ ...r, burned: 2 })).toBe('Synced from Google Health.');
+		expect(syncMessage(r)).toBe('Already up to date.');
 	});
 });

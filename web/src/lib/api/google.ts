@@ -9,7 +9,14 @@ export const google = {
 	/** Starts the Google sign-in; this is a page navigation (the server redirects to Google). */
 	connectUrl: '/api/google/connect',
 	sync: () =>
-		api.post<{ days: number; changed: number; workouts: number; workouts_error?: string }>(
+		api.post<{
+			days: number;
+			changed: number;
+			workouts: number;
+			workouts_error?: string;
+			burned: number;
+			burn_error?: string;
+		}>(
 			'/api/google/sync'
 		),
 	/** Which workout types count as gym minutes; the server recomputes the gym minutes. */

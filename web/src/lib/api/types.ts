@@ -85,6 +85,10 @@ export type Day = {
 	gym_source: ActivitySource | null;
 	trained: string[];
 	weight_kg: number | null;
+	/** Google's total calories (resting + active); absent in reads cached before it existed. */
+	burned_kcal?: number | null;
+	/** When that value was synced (the day read only). */
+	burned_synced_at?: string | null;
 };
 
 /** One entry of GET /api/trends; null means unknown (no meals, no profile yet, no weigh-in). */
@@ -95,6 +99,8 @@ export type TrendDay = {
 	weight_kg: number | null;
 	steps: number | null;
 	gym_minutes: number | null;
+	/** Google's total calories; absent in trends cached before it existed. */
+	burned_kcal?: number | null;
 };
 /** GET /api/trends averages: mean daily macros over the days that have meals. */
 export type TrendAverages = { protein_g: number; carbs_g: number; fat_g: number };

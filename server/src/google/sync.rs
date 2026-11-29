@@ -29,8 +29,13 @@ struct Point {
     steps: Option<StepsValue>,
 }
 #[derive(Deserialize)]
-struct Civil {
+pub(super) struct Civil {
     date: GDate,
+}
+impl Civil {
+    pub(super) fn date(&self) -> std::result::Result<Date, jiff::Error> {
+        Date::new(self.date.year, self.date.month, self.date.day)
+    }
 }
 #[derive(Deserialize)]
 struct GDate {
@@ -45,7 +50,7 @@ struct StepsValue {
     count_sum: String,
 }
 
-fn civil(d: Date) -> Value {
+pub(super) fn civil(d: Date) -> Value {
     json!({ "date": { "year": d.year(), "month": d.month(), "day": d.day() } })
 }
 
@@ -148,41 +153,67 @@ pub struct Synced {
     pub workouts: usize,
     /// Set when only the exercise part failed; steps still synced.
     pub workouts_error: Option<String>,
+    /// Days of total calories stored.
+    pub burned: usize,
+    /// Set when only the calories part failed.
+    pub burn_error: Option<String>,
 }
 
-/// Pulls the last two weeks of steps and workouts. The parts fail independently: a steps error
-/// is returned (workouts are still stored), an exercise error is reported in `Synced`, except
-/// a reconnect need, which always wins.
+/// Pulls the last two weeks of steps, total calories and workouts. The parts fail independently:
+/// a steps error is returned (the others are still stored), a calories or exercise error is
+/// reported in `Synced`, except a reconnect need, which always wins.
 pub async fn sync_user(s: &AppState, user_id: i64) -> Result<Synced> {
     let token = access_token(s, user_id).await?;
     let today = user_today(&s.db, user_id).await?;
     let steps = sync_steps(s, user_id, &token, today).await;
+    let burned = super::burn::sync(s, user_id, &token, today).await;
     let workouts = super::workouts::sync(s, user_id, &token, today).await;
+    // A reconnect need wins over any other failure, so the client shows the reconnect control.
+    if let Some(m) = [reconnect(&steps), reconnect(&burned), reconnect(&workouts)]
+        .into_iter()
+        .flatten()
+        .next()
+    {
+        return Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m));
+    }
     let (days, changed) = steps?;
-    let mut out = Synced {
+    let (burned, burn_error) = part(burned);
+    let (workouts, workouts_error) = part(workouts);
+    let out = Synced {
         days,
         changed,
-        workouts: 0,
-        workouts_error: None,
+        workouts: workouts.unwrap_or(0),
+        workouts_error,
+        burned: burned.unwrap_or(0),
+        burn_error,
     };
-    match workouts {
-        Ok(n) => out.workouts = n,
-        Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m)) => {
-            return Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m));
-        }
-        Err(e) => out.workouts_error = Some(e.message()),
-    }
-    // fail() already stored an exercise error; only a clean run clears it.
+    // fail() already stored a part's error; only a clean run clears it.
     sqlx::query!(
         "UPDATE google_connections SET last_sync_at = ?,
              last_error = CASE WHEN ? THEN last_error END WHERE user_id = ?",
         now_ms(),
-        out.workouts_error.is_some(),
+        out.workouts_error.is_some() || out.burn_error.is_some(),
         user_id
     )
     .execute(&s.db)
     .await?;
     Ok(out)
+}
+
+/// The message of a part's reconnect need, if that is how it failed.
+fn reconnect<T>(r: &Result<T>) -> Option<String> {
+    match r {
+        Err(Error::Coded(StatusCode::CONFLICT, "reconnect", m)) => Some(m.clone()),
+        _ => None,
+    }
+}
+
+/// An optional part's result: its value, or its error as a message.
+fn part<T>(r: Result<T>) -> (Option<T>, Option<String>) {
+    match r {
+        Ok(v) => (Some(v), None),
+        Err(e) => (None, Some(e.message())),
+    }
 }
 
 /// Daily steps into the user's days. Returns (days seen, days changed).
@@ -221,7 +252,7 @@ async fn sync_steps(
     for p in rollups.points {
         let (Some(steps), Ok(date)) = (
             p.steps.and_then(|v| v.count_sum.parse::<i64>().ok()),
-            Date::new(p.start.date.year, p.start.date.month, p.start.date.day),
+            p.start.date(),
         ) else {
             continue;
         };
@@ -246,9 +277,14 @@ pub async fn sync_now(State(s): State<AppState>, user: User) -> Result<Json<Valu
         "too many syncs; try again later",
     )?;
     let r = sync_user(&s, user.id).await?;
-    let mut out = json!({ "days": r.days, "changed": r.changed, "workouts": r.workouts });
+    let mut out = json!({
+        "days": r.days, "changed": r.changed, "workouts": r.workouts, "burned": r.burned,
+    });
     if let Some(e) = r.workouts_error {
         out["workouts_error"] = e.into();
+    }
+    if let Some(e) = r.burn_error {
+        out["burn_error"] = e.into();
     }
     Ok(Json(out))
 }

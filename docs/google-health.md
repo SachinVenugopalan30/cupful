@@ -1,11 +1,18 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-# Google Health steps sync
+# Google Health sync
 
-Cupful can read your daily step count from the Google Health API v4. It does this once a day, or when you press **Sync steps** on the steps card (Today on desktop, Activity on a phone) or **Sync now** in Settings.
+Cupful can read your daily steps, calories burned and workouts from the Google Health API v4. It does this once a day, or when you press **Sync** on Today, **Sync steps** on Activity, or **Sync now** in Settings.
 
 The feature is optional and off until you configure it. It needs a Google Cloud project of your own. Cupful ships no shared Google credentials.
 
-What it does: it reads steps and exercise sessions for the last 14 days. Steps go to your days with the source "Google". A value you typed by hand is never overwritten. Workouts are stored and shown in Cupful, and fill a day's gym minutes (see Workouts).
+What it does: it reads steps, total calories burned and exercise sessions for the last 14 days. Steps go to your days with the source "Google". A value you typed by hand is never overwritten. Workouts are stored and shown in Cupful, and fill a day's gym minutes (see Workouts). Calories burned are shown on Today, Activity and Trends (see Calories burned).
+
+## Calories burned
+
+- Cupful reads Google Health `total-calories` (resting burn plus activity, in kcal) with `POST /v4/users/me/dataTypes/total-calories/dataPoints:dailyRollUp`, one value a day for the last 14 days (Google's limit for this type). The same `activity_and_fitness.readonly` scope covers it, so no reconnect is needed.
+- It is shown, never budgeted: your budget still comes from your profile, steps and gym minutes. Today's value is a running total until midnight, so Cupful shows when it was synced.
+- Where it appears: a pill on Today (with a **Sync** button while connected), a Burned card on Activity, and a Burned chart on Trends that compares it with what you ate. Without a connection, and with no synced value for the day, these stay hidden.
+- Like workouts, it is derived data: not in the JSON backup or CSV export, kept when you disconnect, and refilled by a sync. If only this part fails, steps and workouts still sync and Settings shows the error.
 
 ## Workouts
 
@@ -17,7 +24,7 @@ What it does: it reads steps and exercise sessions for the last 14 days. Steps g
 - **Gym types:** the exercise types that count as gym minutes. The default is `STRENGTH_TRAINING`, `FUNCTIONAL_STRENGTH_TRAINING`, `WEIGHTLIFTING`, `POWERLIFTING`, `WEIGHT_MACHINES`, `FREE_WEIGHTS`, `WEIGHTS`, `BODY_WEIGHT`, `RESISTANCE_BANDS`, `TRX`, `CALISTHENICS`, `HIIT`, `CIRCUIT_TRAINING`, `CROSSFIT` and the indoor machines `TREADMILL`, `ELLIPTICAL`, `ROWING_MACHINE`, `STAIRCLIMBER`, `SPINNING`, `STATIONARY_BIKE` and `ASSAULT_BIKE` (all names from Google's `Exercise.ExerciseType`). Outdoor running, walking, hiking and biking are not in the default. The choices are a curated list plus every type present in your stored workouts, so anything Google sends can be ticked. You can change the list in Settings (`PUT /api/google/gym-types`, at most 30). After each sync and each change, every day with a matching workout gets gym minutes = the sum of their active minutes, rounded, at least 1; a day whose Google-written gym minutes no longer have a matching workout is cleared. A value you typed by hand is never touched.
 - Workouts are derived data: they are not in the JSON backup or CSV export (a sync restores them). The gym type choice is part of the backup.
 
-Privacy: step data flows from Google to your server only. Cupful sends nothing about you to anyone else, and it contacts Google only after you press **Connect**. Tokens are encrypted on your server. See `CUPFUL_SECRET_KEY` in `.env.example`.
+Privacy: your data flows from Google to your server only. Cupful sends nothing about you to anyone else, and it contacts Google only after you press **Connect**. Tokens are encrypted on your server. See `CUPFUL_SECRET_KEY` in `.env.example`.
 
 ## 1. Create the Google Cloud project
 
