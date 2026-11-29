@@ -8,7 +8,7 @@
 	import { version } from '$app/env';
 	import { errorMessage, health, type Health } from '#lib/api.ts';
 	import { connection } from '#lib/offline/state.svelte.ts';
-	import { loadHealth } from '#lib/offline/session-cache.ts';
+	import { loadHealth, saveHealth } from '#lib/offline/session-cache.ts';
 	import SettingRow from './SettingRow.svelte';
 
 	let server = $state<Health | null>(null);
@@ -21,6 +21,7 @@
 		if (connection.online) {
 			try {
 				server = await health();
+				void saveHealth(server).catch(() => {}); // for the offline version line
 			} catch (e) {
 				error = errorMessage(e);
 			}

@@ -2,16 +2,12 @@
 //! Google Health v4 total calories: one daily rollup into `google_burn`. Show only; the budget
 //! never reads it.
 
-use jiff::ToSpan;
 use jiff::civil::Date;
 use serde::Deserialize;
-use serde_json::json;
 
-use super::read_json;
-use super::sync::{Civil, checked, civil, unreadable};
+use super::sync::{Civil, daily_rollup};
 use crate::AppState;
 use crate::error::Result;
-use crate::sync::WINDOW_DAYS;
 use crate::time::now_ms;
 
 #[derive(Deserialize)]
@@ -32,32 +28,10 @@ struct Total {
     kcal_sum: f64,
 }
 
-/// Stores the last 14 days of total calories (Google's range and page limit for this type).
-/// Returns the days stored.
+/// Stores the last 14 days of total calories (Google's range limit for this type). Returns the days
+/// stored.
 pub(super) async fn sync(s: &AppState, user_id: i64, token: &str, today: Date) -> Result<usize> {
-    let body = json!({
-        "range": {
-            "start": civil(today.saturating_sub((WINDOW_DAYS - 1).days())),
-            "end": civil(today.saturating_add(1.day())),
-        },
-        "windowSizeDays": 1,
-        "pageSize": WINDOW_DAYS,
-    });
-    let res = s
-        .google_http
-        .post(format!(
-            "{}/users/me/dataTypes/total-calories/dataPoints:dailyRollUp",
-            s.config.google_health_url
-        ))
-        .bearer_auth(token)
-        .header("content-type", "application/json")
-        .body(body.to_string())
-        .send()
-        .await;
-    let res = checked(s, user_id, res).await?;
-    let Some(rollups) = read_json::<Rollups>(res).await else {
-        return Err(unreadable(s, user_id).await?);
-    };
+    let rollups: Rollups = daily_rollup(s, user_id, token, today, "total-calories").await?;
     let now = now_ms();
     let mut stored = 0;
     for p in rollups.points {

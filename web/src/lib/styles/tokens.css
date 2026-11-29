@@ -47,12 +47,8 @@
 	--coral: var(--over); /* was the products and fat tone */
 	--coral-soft: var(--over-soft);
 	--coral-text: var(--over);
-	--sage: var(--under); /* was steps and lunch */
 	--sage-soft: var(--under-soft);
 	--sage-text: var(--under);
-	--sand: var(--surface-2); /* quiet panel fill */
-	--sand-soft: var(--surface);
-	--gold: var(--snack); /* snack and sand-gold mark */
 	--gold-soft: light-dark(#f3ecd9, #2a2414);
 	--gold-text: light-dark(#7a5d17, #e7c76a);
 
@@ -91,17 +87,8 @@
 	--meal-snack-soft: var(--gold-soft);
 	--meal-snack-text: var(--gold-text);
 
-	/* ---- charts (LayerChart reads these via CSS vars) ---- */
-	--chart-1: var(--protein);
-	--chart-2: var(--fat);
-	--chart-3: var(--steps);
-	--chart-4: var(--carbs);
-	--chart-intake: var(--protein); /* blue intake bars */
-	--chart-budget: var(--text); /* budget tick */
+	/* ---- charts: the weight line, grid lines and axis text of the Trends SVG charts ---- */
 	--chart-weight: var(--weight);
-	--chart-average: var(--steps); /* rolling averages */
-	--chart-steps: var(--steps);
-	--chart-over: var(--over);
 	--chart-grid: var(--border);
 	--chart-axis: var(--text-muted);
 

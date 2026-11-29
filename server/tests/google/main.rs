@@ -58,14 +58,6 @@ async fn setup() -> (MockServer, Router, AppState, Client) {
     (g, app, state, a)
 }
 
-async fn user_id(state: &AppState, name: &str) -> i64 {
-    sqlx::query_scalar("SELECT id FROM users WHERE username = ?")
-        .bind(name)
-        .fetch_one(&state.db)
-        .await
-        .unwrap()
-}
-
 /// Stores a connection as a finished OAuth flow would. `access_ttl_s` < 0 means already expired.
 async fn link(state: &AppState, uid: i64, access_ttl_s: i64) {
     let refresh = state.secrets.seal(&state.db, "rt-old").await.unwrap();

@@ -277,3 +277,24 @@ a.tile:hover {
 		animation: none;
 	}
 }
+
+/* An Activity stat card (Steps, Gym, Weigh-in, Burned): a column of figure and plain facts. */
+.card.stat {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	min-width: 0;
+	transition: border-color var(--dur-fast) var(--ease);
+}
+.card.stat:focus-within {
+	border-color: var(--accent);
+}
+.card.stat .note {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--text-muted);
+}
+.card.stat .note .num {
+	color: var(--text);
+	font-weight: var(--weight-bold);
+}

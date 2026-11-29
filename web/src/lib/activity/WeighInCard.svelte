@@ -45,27 +45,8 @@
 </div>
 
 <style>
-	.stat {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		min-width: 0;
-		transition: border-color var(--dur-fast) var(--ease);
-	}
-	.stat:focus-within {
-		border-color: var(--accent);
-	}
-	.note {
-		margin: 0;
-		font-size: var(--text-sm);
-		color: var(--text-muted);
-	}
-	.note.small {
+	.stat .note.small {
 		font-size: var(--text-xs);
-	}
-	.note .num {
-		color: var(--text);
-		font-weight: var(--weight-bold);
 	}
 	.spark {
 		width: 100%;

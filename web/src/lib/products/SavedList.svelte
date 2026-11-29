@@ -7,7 +7,7 @@
 
 	let { onPick, onScan }: { onPick: (p: SavedProduct) => void; onScan: () => void } = $props();
 
-	// ponytail: fetched each time the list opens, no offline copy; M6's API cache covers offline.
+	// Fetched each time the list opens; the API cache (`/api/products`) serves it offline.
 	let list = $state<SavedProduct[] | null>(null);
 	let error = $state('');
 	let q = $state('');
